@@ -203,6 +203,10 @@ const siteTimeline = [
   {
     date: '2025-10-10',
     html: 'First version of the website deployed at <a href="https://norb.space" target="_blank" rel="noopener noreferrer" class="about-inline-link">norb.space</a>.'
+  },
+  {
+    date: '2026-11-26',
+    html: 'Website visually overhauled and redesigned into a quieter minimalist style.'
   }
 ]
 
@@ -450,14 +454,14 @@ const meta = {
           >
             TheUnknownThing
           </a>
-          , and later redesigned into a quieter minimalist space.
+          , and later visually overhauled by me.
         </p>
       </div>
 
       <div class='lg:col-span-8'>
         <ol class='relative ml-1.5 space-y-6 border-l border-border/80 pl-6'>
           {
-            siteTimeline.map((item) => (
+            siteTimeline.reverse().map((item) => (
               <li class='relative'>
                 <span
                   class='absolute -left-[1.8125rem] top-1.5 size-2 rounded-full border border-foreground/50 bg-background'
