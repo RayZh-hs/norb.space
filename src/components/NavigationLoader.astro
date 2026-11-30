@@ -76,23 +76,13 @@
     justify-content: center;
     color: #fafafa;
     font-family: 'Satoshi', sans-serif;
-    font-size: clamp(5.5rem, 11vw, 8.75rem);
+    font-size: clamp(4.75rem, 13vw, 9.75rem);
     font-weight: 600;
     line-height: 0.94;
     letter-spacing: -0.055em;
     user-select: none;
     filter: drop-shadow(0 10px 34px rgba(0, 0, 0, 0.35));
-    transform: scale(0.94);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
-  }
-
-  .norb-nav-loader.is-visible .norb-nav-loader-stage {
-    transform: scale(1);
-  }
-
-  .norb-nav-loader.is-leaving .norb-nav-loader-stage {
-    transform: scale(1.03);
   }
 
   .norb-nav-o-slot {
@@ -106,7 +96,7 @@
     content: 'o';
     position: absolute;
     inset: 0;
-    opacity: var(--o-track-opacity, 0.2);
+    opacity: var(--o-track-opacity, 0);
     pointer-events: none;
     user-select: none;
   }
@@ -120,10 +110,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .norb-nav-loader,
-    .norb-nav-loader-stage {
+    .norb-nav-loader {
       transition-duration: 0.14s !important;
-      transform: none !important;
     }
 
     .norb-nav-loader.is-visible .norb-nav-o-glyph {
@@ -148,6 +136,8 @@
     hide: () => void
     preview: (durationMs?: number) => void
     clearCache: () => void
+    isVisible: () => boolean
+    consumeSuppressHomeIntro: () => boolean
   }
 
   declare global {
@@ -161,15 +151,21 @@
     if (window.__norbNavLoaderInit) return
     window.__norbNavLoaderInit = true
 
+    // Ground-truth timing & optical geometry matching the initial "o" animation in src/pages/index.astro
     const SHOW_DELAY_MS = 110
     const MIN_VISIBLE_MS = 220
+    const TRACK_FADE_MS = 160
+    const FILL_DELAY_MS = 40
     const FILL_MS = 780
-    const HOLD_MS = 110
-    const DRAIN_MS = 680
-    const GAP_MS = 70
-    const CYCLE_MS = FILL_MS + HOLD_MS + DRAIN_MS + GAP_MS
-    const LEAVE_FADE_MS = 270
+    const FILL_END_MS = FILL_DELAY_MS + FILL_MS
+    const FULL_HOLD_MS = 180
+    const PULSE_PERIOD_MS = 1400
+    const LEAVE_CLEANUP_FALLBACK_MS = 380
     const FAILSAFE_MS = 15000
+    const TRACK_MAX_OPACITY = 0.16
+    const O_ORIGIN_X = 0.549
+    const O_ORIGIN_Y = 0.642
+    const HERO_Z_FACTOR = 1200 / (1200 - 36)
     const HTML_CACHE_TTL_MS = 5 * 60 * 1000
     const HTML_CACHE_MAX = 24
 
@@ -216,29 +212,78 @@
     let showDelayTimer: number | null = null
     let hideTimer: number | null = null
     let leaveCleanupTimer: number | null = null
+    let leaveTransitionHandler: ((e: TransitionEvent) => void) | null = null
+    let leaveTransitionTarget: HTMLElement | null = null
     let failsafeTimer: number | null = null
     let rafId = 0
 
     let isShown = false
+    let isLeaving = false
     let shownAt = 0
-    let cycleStartAt = 0
+    let animStartAt = 0
+    let maxFillP = 0
     let isCompleting = false
     let completeStartAt = 0
     let completeFromP = 0
+    let completeFromTrack = 0
     let completeDurationMs = 160
+    let suppressHomeIntroForNav = false
 
     const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    const easeInOutCubic = (t: number) =>
-      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
-    const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3)
+    const easeOutQuad = (t: number) => {
+      const c = 1 - clamp01(t)
+      return 1 - c * c
+    }
+
+    // Matches GSAP power2.inOut used by index.astro's initial "o" animation
+    const easeInOutQuad = (t: number) => {
+      const x = clamp01(t)
+      return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2
+    }
+
+    const easeOutCubic = (t: number) => {
+      const c = 1 - clamp01(t)
+      return 1 - c * c * c
+    }
 
     const getEls = () => ({
       root: document.getElementById('norb-nav-loader'),
       slot: document.getElementById('norb-nav-o-slot'),
       glyph: document.getElementById('norb-nav-o-glyph')
     })
+
+    // Align the navigation "o" to the exact optical center & projected scale of index.astro's initial "o"
+    function alignSlot(slot: HTMLElement) {
+      slot.style.transform = 'none'
+      const rect = slot.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return
+
+      const projectedWidth = rect.width * HERO_Z_FACTOR
+      const startScale = Math.max(1.18, Math.min(1.8, 100 / Math.max(24, projectedWidth)))
+      const finalScale = HERO_Z_FACTOR * startScale
+
+      const originX = rect.left + rect.width * O_ORIGIN_X
+      const originY = rect.top + rect.height * O_ORIGIN_Y
+      const dx = window.innerWidth * 0.5 - originX
+      const dy = window.innerHeight * 0.5 - originY
+
+      slot.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${finalScale.toFixed(5)})`
+    }
+
+    function clearLeaveCleanup() {
+      if (leaveCleanupTimer !== null) {
+        window.clearTimeout(leaveCleanupTimer)
+        leaveCleanupTimer = null
+      }
+      if (leaveTransitionTarget && leaveTransitionHandler) {
+        leaveTransitionTarget.removeEventListener('transitionend', leaveTransitionHandler)
+      }
+      leaveTransitionHandler = null
+      leaveTransitionTarget = null
+    }
 
     function clearTimers() {
       if (showDelayTimer !== null) {
@@ -249,10 +294,7 @@
         window.clearTimeout(hideTimer)
         hideTimer = null
       }
-      if (leaveCleanupTimer !== null) {
-        window.clearTimeout(leaveCleanupTimer)
-        leaveCleanupTimer = null
-      }
+      clearLeaveCleanup()
       if (failsafeTimer !== null) {
         window.clearTimeout(failsafeTimer)
         failsafeTimer = null
@@ -285,34 +327,35 @@
       }
     }
 
-    function setDrainMask(glyph: HTMLElement, p: number) {
-      if (p <= 0.001) {
-        glyph.style.opacity = '1'
-        glyph.style.setProperty('-webkit-mask-image', 'none')
-        glyph.style.maskImage = 'none'
-      } else if (p >= 0.999) {
-        glyph.style.opacity = '0'
-        glyph.style.setProperty('-webkit-mask-image', 'none')
-        glyph.style.maskImage = 'none'
-      } else {
-        const deg = p * 360
-        const feather = Math.min(2.0, deg * 0.5, (360 - deg) * 0.5)
-        const mask = `conic-gradient(from 180deg at 53.3% 61.3%, transparent 0deg, transparent ${deg.toFixed(2)}deg, #000 ${(deg + feather).toFixed(2)}deg, #000 360deg)`
-        glyph.style.opacity = '1'
-        glyph.style.setProperty('-webkit-mask-image', mask)
-        glyph.style.maskImage = mask
-      }
-    }
+    function computeAnimState(now: number): {
+      fillP: number
+      trackOpacity: number
+      pulseOpacity: number
+    } {
+      const elapsed = Math.max(0, now - animStartAt)
+      const fillT = clamp01((elapsed - FILL_DELAY_MS) / FILL_MS)
+      const fillP = easeInOutQuad(fillT)
 
-    function getCurrentFillProgress(now: number): { inFill: boolean; p: number } {
-      const elapsed = Math.max(0, now - cycleStartAt) % CYCLE_MS
-      if (elapsed < FILL_MS) {
-        return { inFill: true, p: easeInOutCubic(elapsed / FILL_MS) }
+      let trackOpacity = 0
+      if (elapsed < TRACK_FADE_MS) {
+        trackOpacity = TRACK_MAX_OPACITY * easeOutQuad(elapsed / TRACK_FADE_MS)
+      } else if (elapsed < FILL_END_MS - TRACK_FADE_MS) {
+        trackOpacity = TRACK_MAX_OPACITY
+      } else if (elapsed < FILL_END_MS) {
+        const outT = (elapsed - (FILL_END_MS - TRACK_FADE_MS)) / TRACK_FADE_MS
+        trackOpacity = TRACK_MAX_OPACITY * (1 - easeOutQuad(outT))
       }
-      if (elapsed < FILL_MS + HOLD_MS) {
-        return { inFill: false, p: 1 }
+
+      // After completing a full round, stay completely filled (never unwrap/wrap back)
+      // and breathe softly if the request is still in flight.
+      let pulseOpacity = 1
+      if (elapsed > FILL_END_MS + FULL_HOLD_MS) {
+        const pulseElapsed = elapsed - (FILL_END_MS + FULL_HOLD_MS)
+        const wave = 0.5 + 0.5 * Math.cos((pulseElapsed / PULSE_PERIOD_MS) * Math.PI * 2)
+        pulseOpacity = 0.58 + 0.42 * wave
       }
-      return { inFill: false, p: 0 }
+
+      return { fillP, trackOpacity, pulseOpacity }
     }
 
     function tick(now: number) {
@@ -323,12 +366,16 @@
       }
 
       if (isCompleting) {
-        const raw = Math.min(1, (now - completeStartAt) / Math.max(1, completeDurationMs))
-        const p = completeFromP + (1 - completeFromP) * easeOutCubic(raw)
+        const raw = clamp01((now - completeStartAt) / Math.max(1, completeDurationMs))
+        const p = Math.max(maxFillP, completeFromP + (1 - completeFromP) * easeOutCubic(raw))
+        maxFillP = p
         setFillMask(glyph, p)
-        slot.style.setProperty('--o-track-opacity', (0.2 * (1 - raw)).toFixed(3))
+        slot.style.setProperty('--o-track-opacity', (completeFromTrack * (1 - raw)).toFixed(3))
         if (raw >= 1) {
           rafId = 0
+          maxFillP = 1
+          setFillMask(glyph, 1)
+          slot.style.setProperty('--o-track-opacity', '0')
           beginFadeOut()
           return
         }
@@ -336,17 +383,18 @@
         return
       }
 
-      const elapsed = Math.max(0, now - cycleStartAt) % CYCLE_MS
-      if (elapsed < FILL_MS) {
-        const p = easeInOutCubic(elapsed / FILL_MS)
-        setFillMask(glyph, p)
-      } else if (elapsed < FILL_MS + HOLD_MS) {
-        setFillMask(glyph, 1)
-      } else if (elapsed < FILL_MS + HOLD_MS + DRAIN_MS) {
-        const p = easeInOutCubic((elapsed - FILL_MS - HOLD_MS) / DRAIN_MS)
-        setDrainMask(glyph, p)
+      const st = computeAnimState(now)
+      const fillP = Math.max(maxFillP, st.fillP)
+      maxFillP = fillP
+      const trackOpacity = fillP >= 0.999 ? 0 : st.trackOpacity
+      slot.style.setProperty('--o-track-opacity', trackOpacity.toFixed(3))
+      if (fillP < 0.999) {
+        setFillMask(glyph, fillP)
       } else {
-        setFillMask(glyph, 0)
+        setFillMask(glyph, 1)
+        if (st.pulseOpacity < 0.999) {
+          glyph.style.opacity = st.pulseOpacity.toFixed(3)
+        }
       }
 
       rafId = requestAnimationFrame(tick)
@@ -356,49 +404,70 @@
       const { root, slot, glyph } = getEls()
       if (!root) {
         isShown = false
+        isLeaving = false
         isCompleting = false
         return
       }
       isShown = false
       isCompleting = false
+      isLeaving = true
       stopAnim()
+
+      // Keep the "o" solid and full throughout the fade-out (never reset while visible)
+      if (slot) slot.style.setProperty('--o-track-opacity', '0')
+      if (glyph) setFillMask(glyph, 1)
 
       root.classList.remove('is-visible')
       root.classList.add('is-leaving')
       root.setAttribute('aria-hidden', 'true')
       document.documentElement.classList.remove('nav-loader-active')
 
-      if (leaveCleanupTimer !== null) window.clearTimeout(leaveCleanupTimer)
-      leaveCleanupTimer = window.setTimeout(() => {
-        leaveCleanupTimer = null
+      clearLeaveCleanup()
+      const finalizeLeave = () => {
+        clearLeaveCleanup()
+        isLeaving = false
         root.classList.remove('is-leaving')
-        if (slot) slot.style.setProperty('--o-track-opacity', '0.2')
+        if (slot) slot.style.setProperty('--o-track-opacity', '0')
         if (glyph) setFillMask(glyph, 0)
-      }, LEAVE_FADE_MS)
+      }
+
+      leaveTransitionTarget = root
+      leaveTransitionHandler = (e: TransitionEvent) => {
+        if (e.target === root && e.propertyName === 'opacity') {
+          finalizeLeave()
+        }
+      }
+      root.addEventListener('transitionend', leaveTransitionHandler)
+      leaveCleanupTimer = window.setTimeout(finalizeLeave, LEAVE_CLEANUP_FALLBACK_MS)
     }
 
     function showNow() {
       const { root, slot, glyph } = getEls()
       if (!root || !slot || !glyph) return
 
-      if (leaveCleanupTimer !== null) {
-        window.clearTimeout(leaveCleanupTimer)
-        leaveCleanupTimer = null
-      }
+      clearLeaveCleanup()
       if (hideTimer !== null) {
         window.clearTimeout(hideTimer)
         hideTimer = null
       }
 
       isCompleting = false
+      isLeaving = false
       root.classList.remove('is-leaving')
+
+      // Ensure any active initial home "o" animation yields immediately so the two never stack
+      window.dispatchEvent(new CustomEvent('norb:nav-loader-show'))
+
+      alignSlot(slot)
 
       if (!isShown) {
         isShown = true
         shownAt = performance.now()
-        cycleStartAt = shownAt
-        slot.style.setProperty('--o-track-opacity', '0.2')
+        animStartAt = shownAt
+        maxFillP = 0
+        slot.style.setProperty('--o-track-opacity', '0')
         if (prefersReduced()) {
+          maxFillP = 1
           setFillMask(glyph, 1)
         } else {
           setFillMask(glyph, 0)
@@ -410,6 +479,12 @@
       root.classList.add('is-visible')
       root.setAttribute('aria-hidden', 'false')
       document.documentElement.classList.add('nav-loader-active')
+
+      document.fonts?.ready.then(() => {
+        if (!isShown && !isLeaving) return
+        const { slot: currentSlot } = getEls()
+        if (currentSlot) alignSlot(currentSlot)
+      })
 
       if (failsafeTimer !== null) window.clearTimeout(failsafeTimer)
       failsafeTimer = window.setTimeout(() => {
@@ -441,12 +516,14 @@
           return
         }
 
-        const cur = getCurrentFillProgress(performance.now())
-        if (cur.inFill && cur.p < 0.96) {
+        const st = computeAnimState(performance.now())
+        const curFillP = Math.max(maxFillP, st.fillP)
+        if (curFillP < 0.98) {
           isCompleting = true
           completeStartAt = performance.now()
-          completeFromP = cur.p
-          completeDurationMs = Math.max(110, Math.round((1 - cur.p) * 220))
+          completeFromP = curFillP
+          completeFromTrack = st.trackOpacity
+          completeDurationMs = Math.max(110, Math.round((1 - curFillP) * 220))
           if (!rafId) rafId = requestAnimationFrame(tick)
         } else {
           beginFadeOut()
@@ -492,7 +569,17 @@
       hideLoader()
     }
 
-    // Expose programmatic API for testing or manual triggers
+    window.addEventListener(
+      'resize',
+      () => {
+        if (!isShown && !isLeaving) return
+        const { slot } = getEls()
+        if (slot) alignSlot(slot)
+      },
+      { passive: true }
+    )
+
+    // Expose programmatic API for testing, coordination with index.astro, or manual triggers
     window.__norbNavLoader = {
       show: () => {
         navSeq++
@@ -510,6 +597,12 @@
       },
       clearCache: () => {
         htmlCache.clear()
+      },
+      isVisible: () => isShown || isLeaving,
+      consumeSuppressHomeIntro: () => {
+        const shouldSuppress = suppressHomeIntroForNav
+        suppressHomeIntroForNav = false
+        return shouldSuppress
       }
     }
 
@@ -523,6 +616,8 @@
         newDocument?: Document
         loader?: () => Promise<void>
       }
+
+      suppressHomeIntroForNav = false
 
       if (
         event.from &&
@@ -578,9 +673,27 @@
     })
 
     document.addEventListener('astro:before-swap', (rawEvent) => {
-      if (!isShown) return
       const event = rawEvent as Event & { newDocument?: Document }
-      event.newDocument?.documentElement.classList.add('nav-loader-active')
+
+      // Once the new document is ready to swap, never allow a delayed nav-loader timer to fire late
+      if (!isShown && showDelayTimer !== null) {
+        window.clearTimeout(showDelayTimer)
+        showDelayTimer = null
+      }
+
+      if (isShown) {
+        event.newDocument?.documentElement.classList.add('nav-loader-active')
+      }
+
+      // If the navigation loader is visible or fading out while arriving at "/",
+      // suppress the homepage's initial "o" loader before first paint so they never stack or concatenate.
+      if (isShown || isLeaving) {
+        const incomingHomeLoader = event.newDocument?.getElementById('norb-loader')
+        if (incomingHomeLoader) {
+          incomingHomeLoader.classList.add('is-done')
+          suppressHomeIntroForNav = true
+        }
+      }
     })
 
     document.addEventListener('astro:page-load', () => {
@@ -610,12 +723,17 @@
         clearTimers()
         stopAnim()
         isShown = false
+        isLeaving = false
         isCompleting = false
-        const { root } = getEls()
+        maxFillP = 0
+        suppressHomeIntroForNav = false
+        const { root, slot, glyph } = getEls()
         if (root) {
           root.classList.remove('is-visible', 'is-leaving')
           root.setAttribute('aria-hidden', 'true')
         }
+        if (slot) slot.style.setProperty('--o-track-opacity', '0')
+        if (glyph) setFillMask(glyph, 0)
         document.documentElement.classList.remove('nav-loader-active')
       }
     })

@@ -828,9 +828,14 @@ const chapterNav = [
     }
 
     const startIntro = () => {
+      const navLoader = window.__norbNavLoader
+      const suppressFromNav = Boolean(
+        navLoader?.consumeSuppressHomeIntro?.() || navLoader?.isVisible?.()
+      )
       if (
         prefersReduced ||
         hasPlayedIntroThisLoad ||
+        suppressFromNav ||
         !loader ||
         !homeNarrative ||
         !oSlot ||
@@ -1479,6 +1484,13 @@ const chapterNav = [
       })
     })
 
+    const onNavLoaderShow = () => {
+      if (!introFinished) {
+        introAborted = true
+        finishIntroImmediately()
+      }
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onResize, { passive: true })
     window.addEventListener('pointerdown', onPointerDown, { passive: true })
@@ -1486,6 +1498,7 @@ const chapterNav = [
     window.addEventListener('wheel', onInputCancelSettle, { passive: true })
     window.addEventListener('touchstart', onInputCancelSettle, { passive: true })
     window.addEventListener('keydown', onInputCancelSettle, { passive: true })
+    window.addEventListener('norb:nav-loader-show', onNavLoaderShow)
 
     measureBrandMorph()
     document.fonts?.ready.then(() => {
@@ -1512,6 +1525,7 @@ const chapterNav = [
       window.removeEventListener('wheel', onInputCancelSettle)
       window.removeEventListener('touchstart', onInputCancelSettle)
       window.removeEventListener('keydown', onInputCancelSettle)
+      window.removeEventListener('norb:nav-loader-show', onNavLoaderShow)
       document.body.classList.remove('home-inverted')
       engine?.destroy()
     }
@@ -1525,7 +1539,7 @@ const chapterNav = [
   })
 
   document.addEventListener('astro:after-swap', () => {
-    if (hasPlayedIntroThisLoad) {
+    if (hasPlayedIntroThisLoad || window.__norbNavLoader?.isVisible?.()) {
       document.getElementById('norb-loader')?.classList.add('is-done')
     }
   })
