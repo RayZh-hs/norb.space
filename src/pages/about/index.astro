@@ -1,302 +1,735 @@
 ---
-import { Comment } from 'astro-pure/advanced'
-import { Timeline } from 'astro-pure/user'
-import PageLayout from '@/layouts/CommonPage.astro'
+import PageLayout from '@/layouts/BaseLayout.astro'
 import AccountCard from '@/components/about/AccountCard.astro'
-import ToolSection from '@/components/about/ToolSection.astro'
+import ToolSection, { type ToolItem } from '@/components/about/ToolSection.astro'
+import { emailAddress } from '@/pages/contents.config'
 
 import voxLogo from '/src/content/projects/vox/logo.png'
 
 export const prerender = true
 
-const headings = [
-  { depth: 2, slug: 'hobbies', text: 'Hobbies' },
-  { depth: 2, slug: 'lang', text: 'Programming Languages' },
-  { depth: 2, slug: 'tools', text: 'Tools' },
-  { depth: 2, slug: 'peronal', text: 'Personal Info' },
-  { depth: 2, slug: 'about-blog', text: 'About Blog' }
+const cvUrl = '/cv/Ruihang_Zhang_CV.pdf'
+
+const railSections = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'presence', label: 'Presence' },
+  { id: 'stack', label: 'Tools' },
+  { id: 'site', label: 'Site' }
 ]
+
+const profileFacts = [
+  { label: 'University', value: 'SJTU ACM Class' },
+  { label: 'Research', value: 'GAIR Lab' },
+  { label: 'Location', value: 'Shanghai, China' },
+  { label: 'Email', value: emailAddress, href: `mailto:${emailAddress}` }
+]
+
+const languages: ToolItem[] = [
+  {
+    name: 'C++',
+    description: 'Kernel and Algorithm Development',
+    href: 'https://isocpp.org/',
+    icon: import('@/assets/tools/cpp.svg?raw')
+  },
+  {
+    name: 'Python',
+    description: 'ML Systems, Scripting and Automation',
+    href: 'https://www.python.org/',
+    icon: import('@/assets/tools/python.svg?raw')
+  },
+  {
+    name: 'JavaScript / TypeScript',
+    description: 'Web Development',
+    href: 'https://www.typescriptlang.org/',
+    icon: import('@/assets/tools/typescript.svg?raw')
+  },
+  {
+    name: 'Go',
+    description: 'Internet Services',
+    href: 'https://golang.org/',
+    icon: import('@/assets/tools/golang.svg?raw')
+  },
+  {
+    name: 'Rust',
+    description: 'Systems Programming',
+    href: 'https://www.rust-lang.org/',
+    icon: {
+      light: import('@/assets/tools/rust.svg?raw'),
+      dark: import('@/assets/tools/rust-dark.svg?raw')
+    }
+  },
+  {
+    name: 'Scala',
+    description: 'Hardware Design with Chisel',
+    href: 'https://www.scala-lang.org/',
+    icon: import('@/assets/tools/scala.svg?raw')
+  },
+  {
+    name: 'Kotlin',
+    description: 'Software Development',
+    href: 'https://kotlinlang.org/',
+    icon: import('@/assets/tools/kotlin.svg?raw')
+  },
+  {
+    name: 'Vox',
+    description: 'High-performance Scripting',
+    href: 'https://github.com/RayZh-hs/Vox',
+    icon: voxLogo
+  }
+]
+
+const designTools: ToolItem[] = [
+  {
+    name: 'Blender',
+    description: '3D Modeling and Rendering',
+    href: 'https://www.blender.org/',
+    icon: import('@/assets/tools/blender.svg?raw')
+  },
+  {
+    name: 'Unreal Engine',
+    description: 'Cinematics and Rendering',
+    href: 'https://www.unrealengine.com/',
+    icon: {
+      light: import('@/assets/tools/unreal-light.svg?raw'),
+      dark: import('@/assets/tools/unreal-dark.svg?raw')
+    }
+  },
+  {
+    // Sadly I cannot use the official logo due to copyright issues
+    // See https://quadspinner.com/About/Brand for details
+    name: 'Quadspinner Gaea',
+    description: 'Procedural Terrain Generation',
+    href: 'https://www.gaea.com/',
+    icon: import('@/assets/tools/gaea.svg?raw')
+  },
+  {
+    name: 'RealityScan',
+    description: 'Photogrammetry',
+    href: 'https://www.capturingreality.com/',
+    icon: {
+      light: import('@/assets/tools/realityscan-light.svg?raw'),
+      dark: import('@/assets/tools/realityscan-dark.svg?raw')
+    }
+  },
+  {
+    name: 'Photoshop',
+    description: 'Picture Editing',
+    href: 'https://www.adobe.com/products/photoshop',
+    icon: import('@/assets/tools/photoshop.svg?raw')
+  },
+  {
+    name: 'After Effects',
+    description: 'Motion Graphics',
+    href: 'https://www.adobe.com/products/aftereffects',
+    icon: import('@/assets/tools/aftereffects.svg?raw')
+  },
+  {
+    name: 'Premiere Pro',
+    description: 'Video Editing',
+    href: 'https://www.adobe.com/products/premiere',
+    icon: import('@/assets/tools/premiere.svg?raw')
+  },
+  {
+    name: 'GIMP',
+    description: 'Picture Editing',
+    href: 'https://www.gimp.org/',
+    icon: import('@/assets/tools/gimp.svg?raw')
+  },
+  {
+    name: 'Graphite',
+    description: 'Procedural Image Editing and Vector Art',
+    href: 'https://graphite.rs/',
+    icon: import('@/assets/tools/graphite.svg?raw')
+  },
+  {
+    name: 'Kdenlive',
+    description: 'Video Editing',
+    href: 'https://kdenlive.org/en/',
+    icon: import('@/assets/tools/kdenlive.svg?raw')
+  }
+]
+
+const devTools: ToolItem[] = [
+  {
+    name: 'VS Code',
+    description: 'IDE',
+    href: 'https://code.visualstudio.com/',
+    icon: import('@/assets/tools/vscode.svg?raw')
+  },
+  {
+    name: 'JetBrains IDEs',
+    description: 'IDE',
+    href: 'https://www.jetbrains.com/',
+    icon: import('@/assets/tools/jetbrains.svg?raw')
+  },
+  {
+    name: 'Neovim',
+    description: 'Terminal Text Editor',
+    href: 'https://neovim.io/',
+    icon: import('@/assets/tools/neovim.svg?raw')
+  }
+]
+
+const envTools: ToolItem[] = [
+  {
+    name: 'Arch Linux',
+    description: 'Current Machine',
+    href: 'https://archlinux.org/',
+    icon: import('@/assets/tools/archlinux.svg?raw')
+  }
+]
+
+const stackFilters = [
+  { key: 'all', label: 'All' },
+  { key: 'languages', label: 'Languages' },
+  { key: 'design', label: 'Design & Art' },
+  { key: 'dev', label: 'Development' },
+  { key: 'env', label: 'Environment' }
+]
+
+const siteTimeline = [
+  {
+    date: '2025-04-10',
+    html: 'Repo created on <a href="https://github.com/RayZh-hs/norb.space" target="_blank" rel="noopener noreferrer" class="about-inline-link">GitHub</a>. Started front page development.'
+  },
+  {
+    date: '2025-08-30',
+    html: 'First blog created and deployed locally.'
+  },
+  {
+    date: '2025-09-10',
+    html: 'Added gallery support for Astro Theme Pure.'
+  },
+  {
+    date: '2025-10-10',
+    html: 'First version of the website deployed at <a href="https://norb.space" target="_blank" rel="noopener noreferrer" class="about-inline-link">norb.space</a>.'
+  }
+]
+
+const meta = {
+  title: 'About',
+  description:
+    'Ruihang Zhang (Norb) — SJTU ACM Honors Class CS junior bridging large-scale ML systems with 3D computer graphics. CV, presence, tools, and site notes.'
+}
 ---
 
-<PageLayout title='About' {headings} info='/about'>
-  {/* Quotation */}
-  <blockquote class='my-6 border-l-4 border-primary pl-4 italic text-muted-foreground'>
-    <p>My world is what I make of it.</p>
-    <footer class='mt-2 text-sm mb-2' style='justify-self:end'>
-      — <i>I Am</i>, a film from World Creator
-    </footer>
-  </blockquote>
+<PageLayout {meta} enableCursor={true}>
+  {/* Right-Edge Minimalist Section Rail (matching Home chapter rail) */}
+  <aside id='about-rail' class='about-rail' aria-label='Section navigation'>
+    {
+      railSections.map((item, idx) => (
+        <button
+          type='button'
+          class:list={['about-dot-btn', idx === 0 && 'is-active']}
+          data-about-target={item.id}
+          aria-label={`Jump to ${item.label}`}
+          data-cursor='link'
+        >
+          <span class='about-dot-label'>{item.label}</span>
+          <span class='about-dot-pip' />
+        </button>
+      ))
+    }
+  </aside>
 
-  <h3 class='mb-4 text-lg font-semibold'>TL;DR</h3>
-  <p class='mb-8'>
-    My name is Ray Zhang, but just call me Norb. I am a professional developer, amateur digital
-    artist and indie game developer.
-  </p>
-  {/* general-talk */}
-  <h2 id='hobbies'>All Walks of My Life</h2>
-  <div>
-    <p>
-      I have a wide variety of hobbies, and have established myself in numerous communities, under
-      different names. Here is a selected list of them:
-    </p>
-    <AccountCard
-      class='mb-4'
-      icon={import('/src/assets/logos/norb-logo-black-monotone.svg')}
-      title='Home Page'
-      subtitle='Under the name Norb'
-      description='Where I host dev-related and personal blogs, along with other online services.'
-      href='https://norb.space'
-    />
-    <AccountCard
-      class='mb-4'
-      icon={import('/src/assets/logos/github.svg')}
-      title='GitHub'
-      subtitle='Under the name RayZh-hs'
-      description='Where I am an active developer of multiple open-source projects.'
-      href='https://github.com/RayZh-hs'
-    />
-    <AccountCard
-      class='mb-4'
-      icon={import('/src/assets/logos/sketchfab.svg')}
-      title='Sketchfab'
-      subtitle='Under the name RayZh'
-      description='Where I am a renowned content creator, using photogrammetry to capture life as it is.'
-      href='https://sketchfab.com/horizon_studios'
-    />
-    <AccountCard
-      class='mb-4'
-      icon={import('/src/assets/logos/pexels.svg')}
-      title='Pexels'
-      subtitle='Under the name Ray Zhang'
-      description='Where I showcase my works of photography.'
-      href='https://www.pexels.com/@ray-zhang-2155334924/gallery/'
-    />
-  </div>
+  <main class='pb-20 pt-6 md:pr-10 2xl:pr-0'>
+    {/* Clean, Spacious Masthead */}
+    <header class='flex flex-col justify-between gap-6 border-b border-border/70 pb-9 md:flex-row md:items-end'>
+      <div>
+        <h1 class='text-4xl font-semibold tracking-[-0.04em] sm:text-5xl lg:text-6xl'>
+          About
+        </h1>
+        <p class='mt-4 max-w-xl text-base leading-relaxed text-muted-foreground'>
+          Ruihang Zhang — call me Norb. CS junior from SJTU ACM Honors Class, bridging large-scale
+          ML systems with 3D computer graphics.
+        </p>
+      </div>
 
-  {/* languages */}
-  <h2 id='lang'>Programming Languages</h2>
-  <p>As a full-stack developer, I am proficient in an expanding array of programming languages:</p>
-  <ToolSection
-    class='mb-5'
-    tools={[
-      {
-        name: 'C++',
-        description: 'Kernel and Algorithm Development',
-        href: 'https://isocpp.org/',
-        icon: import('@/assets/tools/cpp.svg?raw')
-      },
-      {
-        name: 'Python',
-        description: 'Scripting and Automation',
-        href: 'https://www.python.org/',
-        icon: import('@/assets/tools/python.svg?raw')
-      },
-      {
-        name: 'JavaScript/TypeScript',
-        description: 'Web Development',
-        href: 'https://www.typescriptlang.org/',
-        icon: import('@/assets/tools/typescript.svg?raw')
-      },
-      {
-        name: 'Go',
-        description: 'Internet Services',
-        href: 'https://golang.org/',
-        icon: import('@/assets/tools/golang.svg?raw')
-      },
-      {
-        name: 'Rust',
-        description: 'Systems Programming',
-        href: 'https://www.rust-lang.org/',
-        icon: {
-          light: import('@/assets/tools/rust.svg?raw'),
-          dark: import('@/assets/tools/rust-dark.svg?raw')
-        }
-      },
-      {
-        name: 'Scala',
-        description: 'Hardware Design with Chisel',
-        href: 'https://www.scala-lang.org/',
-        icon: import('@/assets/tools/scala.svg?raw')
-      },
-      {
-        name: 'Kotlin',
-        description: 'Software Development',
-        href: 'https://kotlinlang.org/',
-        icon: import('@/assets/tools/kotlin.svg?raw')
-      },
-      {
-        name: 'Vox',
-        description: 'High-performance Scripting',
-        href: 'https://github.com/rayzh-hs/Vox',
-        icon: voxLogo
-      }
-    ]}
-  />
+      <div class='flex flex-wrap items-center gap-2.5'>
+        <a
+          href={cvUrl}
+          target='_blank'
+          rel='noopener noreferrer'
+          data-cursor='link'
+          class='about-btn-primary'
+        >
+          <span>View CV</span>
+          <span aria-hidden='true'>↗</span>
+        </a>
+        <a
+          href={cvUrl}
+          download='Ruihang_Zhang_CV.pdf'
+          data-cursor='link'
+          class='about-btn-secondary'
+        >
+          <span>Download PDF</span>
+          <span aria-hidden='true'>↓</span>
+        </a>
+      </div>
+    </header>
 
-  {/* tools */}
-  <h2 id='tools'>Tools</h2>
-  <p>
-    Given the wide range of hobbies that I have, I use a variety of tools. Currently am gradually
-    migrating to open-source projects.
-  </p>
-  <ToolSection
-    class='mb-5'
-    title='Design and Art'
-    tools={[
-      {
-        name: 'Photoshop',
-        description: 'Picture Editing',
-        href: 'https://www.adobe.com/products/photoshop',
-        icon: import('@/assets/tools/photoshop.svg?raw')
-      },
-      {
-        name: 'After Effects',
-        description: 'Motion Graphics',
-        href: 'https://www.adobe.com/products/aftereffects',
-        icon: import('@/assets/tools/aftereffects.svg?raw')
-      },
-      {
-        name: 'Premiere Pro',
-        description: 'Video Editing',
-        href: 'https://www.adobe.com/products/premiere',
-        icon: import('@/assets/tools/premiere.svg?raw')
-      },
-      {
-        name: 'Blender',
-        description: '3D Modeling and Rendering',
-        href: 'https://www.blender.org/',
-        icon: import('@/assets/tools/blender.svg?raw')
-      },
-      {
-        // Sadly I cannot use the official logo due to copyright issues
-        // See https://quadspinner.com/About/Brand for details
-        name: 'Quadspinner Gaea',
-        description: 'Procedural Terrain Generation',
-        href: 'https://www.gaea.com/',
-        icon: import('@/assets/tools/gaea.svg?raw')
-      },
-      {
-        name: 'Realityscan',
-        description: 'Photogrammetry',
-        href: 'https://www.capturingreality.com/',
-        icon: {
-          light: import('@/assets/tools/realityscan-light.svg?raw'),
-          dark: import('@/assets/tools/realityscan-dark.svg?raw')
-        }
-      },
-      {
-        name: 'GIMP',
-        description: 'Picture Editing',
-        href: 'https://www.gimp.org/',
-        icon: import('@/assets/tools/gimp.svg?raw')
-      },
-      {
-        name: 'Graphite',
-        description: 'Procedual Image Editing and Vector Art',
-        href: 'https://graphite.rs/',
-        icon: import('@/assets/tools/graphite.svg?raw')
-      },
-      {
-        name: 'Kdenlive',
-        description: 'Video Editing',
-        href: 'https://kdenlive.org/en/',
-        icon: import('@/assets/tools/kdenlive.svg?raw')
-      },
-      {
-        name: 'Unreal Engine',
-        description: 'Cinematics and Rendering',
-        href: 'https://www.unrealengine.com/',
-        icon: {
-          light: import('@/assets/tools/unreal-light.svg?raw'),
-          dark: import('@/assets/tools/unreal-dark.svg?raw')
-        }
-      }
-    ]}
-  />
-  <ToolSection
-    class='mb-5'
-    title='Development'
-    tools={[
-      {
-        name: 'VS Code',
-        description: 'IDE',
-        href: 'https://code.visualstudio.com/',
-        icon: import('@/assets/tools/vscode.svg?raw')
-      },
-      {
-        name: 'Jetbrains IDEs',
-        description: 'IDE',
-        href: 'https://www.jetbrains.com/',
-        icon: import('@/assets/tools/jetbrains.svg?raw')
-      },
-      {
-        name: 'Neovim',
-        description: 'Terminal Text Editor',
-        href: 'https://neovim.io/',
-        icon: import('@/assets/tools/neovim.svg?raw')
-      }
-    ]}
-  />
-  <ToolSection
-    class='mb-5'
-    title='Environment'
-    tools={[
-      {
-        name: 'Arch Linux',
-        description: 'Current Machine',
-        href: 'https://archlinux.org/',
-        icon: import('@/assets/tools/archlinux.svg?raw')
-      }
-    ]}
-  />
+    {/* Section 1: Overview (matching the 12-col rhythm of later sections) */}
+    <section
+      id='overview'
+      data-about-section='overview'
+      aria-label='Overview'
+      class='mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14'
+    >
+      <div class='lg:col-span-4'>
+        <h2 class='text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl'>
+          Overview
+        </h2>
+        <blockquote class='mt-4 border-l border-border pl-3.5 text-sm italic leading-relaxed text-muted-foreground'>
+          <p>“My world is what I make of it.”</p>
+          <footer class='mt-1.5 not-italic text-xs opacity-75'>
+            — <i>I Am</i>, a film from World Creator
+          </footer>
+        </blockquote>
+      </div>
 
-  {/* gossips */}
-  <h2 id='peronal'>Personal Info</h2>
-  <p>
-    I am a student at Shanghai Jiao Tong University, majoring in Computer Science. Computers have
-    been my passion since I was young, and that passion has only grown stronger over the years.
-  </p>
-  <p>
-    I am strong in organizing and engineering complex projects, so I have led many open-source
-    projects over the years. I am also a quick learner, and I am always eager to learn new
-    technologies and skills.
-  </p>
-  <p>
-    I lead a rich personal life. I enjoy photography, digital art, hiking and traveling. I am a
-    regular tennis player and volleyball player. Born a nature lover, I have gained much knowledge
-    about plants through my excursions in the wild.
-  </p>
+      <div class='lg:col-span-8'>
+        <div class='max-w-2xl space-y-4'>
+          <p class='text-base leading-[1.8] text-foreground/90 sm:text-[1.0625rem]'>
+            I'm Ray Zhang — online just Norb — a developer, researcher, amateur digital artist, and
+            indie game builder studying Computer Science in the ACM Honors Class at Shanghai Jiao
+            Tong University.
+          </p>
+          <p class='text-sm leading-[1.85] text-muted-foreground sm:text-[0.95rem]'>
+            I enjoy organizing and engineering complex systems across ML infrastructure, compilers,
+            and 3D graphics, and have led multiple open-source projects along the way. Outside of
+            work, I spend time on photography, hiking, tennis, volleyball, and exploring the natural
+            world of plants.
+          </p>
+        </div>
 
-  {/* about-blog */}
-  <h2 id='about-blog'>About Blog</h2>
-  <p>
-    The website is generated from template
-    <a href='https://github.com/cworld1/astro-theme-pure' target='_blank'>Astro Theme Pure</a>
-    , and is re-developed by me and my friend <a href='https://theunknownth.ing' target='_blank'
-      >TheUnknownThing</a
-    >.
-  </p>
-  <Timeline
-    events={[
-      {
-        date: '2025-04-10',
-        content:
-          'Repo created on <a href="https://github.com/RayZh-hs/norb.space"target="_blank">Github</a>. Started front page development.'
-      },
-      {
-        date: '2025-08-30',
-        content: 'First blog created and deployed locally.'
-      },
-      {
-        date: '2025-09-10',
-        content: 'Added gallery support for Astro Theme Pure.'
-      },
-      {
-        date: '2025-10-10',
-        content:
-          'First version of the website deployed at <a href="https://norb.space" target="_blank">norb.space</a>.'
-      }
-    ]}
-  />
-  <Comment slot='bottom' />
+        <dl class='mt-9 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-border/70 pt-7 sm:grid-cols-4'>
+          {
+            profileFacts.map((fact) => (
+              <div>
+                <dt class='text-xs text-muted-foreground'>{fact.label}</dt>
+                <dd class='mt-1 text-sm font-medium text-foreground'>
+                  {fact.href ? (
+                    <a href={fact.href} data-cursor='link' class='about-inline-link'>
+                      {fact.value}
+                    </a>
+                  ) : (
+                    fact.value
+                  )}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    {/* Section 2: All Walks of My Life (Online Presence) */}
+    <section
+      id='presence'
+      data-about-section='presence'
+      aria-label='All walks of my life'
+      class='mt-20 grid grid-cols-1 gap-10 border-t border-border/70 pt-14 lg:grid-cols-12 lg:gap-14'
+    >
+      <div class='lg:col-span-4'>
+        <h2 class='text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl'>
+          All Walks of My Life
+        </h2>
+        <p class='mt-3 text-sm leading-relaxed text-muted-foreground'>
+          I have a wide variety of hobbies and have established myself in numerous communities
+          under different names. Here is a selected list of them.
+        </p>
+      </div>
+
+      <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8'>
+        <AccountCard
+          icon={import('/src/assets/logos/norb-logo-black-monotone.svg')}
+          title='Home Page'
+          subtitle='Norb'
+          description='Where I host dev-related and personal blogs, along with other online services.'
+          href='https://norb.space'
+        />
+        <AccountCard
+          icon={import('/src/assets/logos/github.svg')}
+          title='GitHub'
+          subtitle='RayZh-hs'
+          description='Where I am an active developer of multiple open-source projects.'
+          href='https://github.com/RayZh-hs'
+        />
+        <AccountCard
+          icon={import('/src/assets/logos/sketchfab.svg')}
+          title='Sketchfab'
+          subtitle='RayZh'
+          description='Where I am a renowned content creator, using photogrammetry to capture life as it is.'
+          href='https://sketchfab.com/horizon_studios'
+        />
+        <AccountCard
+          icon={import('/src/assets/logos/pexels.svg')}
+          title='Pexels'
+          subtitle='Ray Zhang'
+          description='Where I showcase my works of photography.'
+          href='https://www.pexels.com/@ray-zhang-2155334924/gallery/'
+        />
+      </div>
+    </section>
+
+    {/* Section 3: Programming Languages & Tools */}
+    <section
+      id='stack'
+      data-about-section='stack'
+      aria-label='Programming languages and tools'
+      class='mt-20 grid grid-cols-1 gap-10 border-t border-border/70 pt-14 lg:grid-cols-12 lg:gap-14'
+    >
+      <div class='lg:col-span-4'>
+        <h2 class='text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl'>
+          Languages &amp; Tools
+        </h2>
+        <p class='mt-3 text-sm leading-relaxed text-muted-foreground'>
+          An expanding array of languages and tools across systems, ML research, and visual art —
+          gradually migrating toward open-source projects.
+        </p>
+
+        {/* Minimal Category Filter Chips */}
+        <div
+          id='about-stack-filters'
+          class='mt-6 flex flex-wrap gap-2'
+          role='group'
+          aria-label='Filter stack category'
+        >
+          {
+            stackFilters.map((f, idx) => (
+              <button
+                type='button'
+                class:list={['about-filter-chip', idx === 0 && 'is-active']}
+                data-stack-filter={f.key}
+                data-cursor='link'
+              >
+                {f.label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div id='about-stack-groups' class='space-y-9 lg:col-span-8'>
+        <ToolSection title='Programming Languages' groupId='languages' tools={languages} />
+        <ToolSection title='Design & Art' groupId='design' tools={designTools} />
+        <ToolSection title='Development' groupId='dev' tools={devTools} />
+        <ToolSection title='Environment' groupId='env' tools={envTools} />
+      </div>
+    </section>
+
+    {/* Section 4: About This Site */}
+    <section
+      id='site'
+      data-about-section='site'
+      aria-label='About this site'
+      class='mt-20 grid grid-cols-1 gap-10 border-t border-border/70 pt-14 lg:grid-cols-12 lg:gap-14'
+    >
+      <div class='lg:col-span-4'>
+        <h2 class='text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl'>
+          About This Site
+        </h2>
+        <p class='mt-3 text-sm leading-relaxed text-muted-foreground'>
+          Originally generated from{' '}
+          <a
+            href='https://github.com/cworld1/astro-theme-pure'
+            target='_blank'
+            rel='noopener noreferrer'
+            data-cursor='link'
+            class='about-inline-link'
+          >
+            Astro Theme Pure
+          </a>
+          , re-developed with my friend{' '}
+          <a
+            href='https://theunknownth.ing'
+            target='_blank'
+            rel='noopener noreferrer'
+            data-cursor='link'
+            class='about-inline-link'
+          >
+            TheUnknownThing
+          </a>
+          , and later redesigned into a quieter minimalist space.
+        </p>
+      </div>
+
+      <div class='lg:col-span-8'>
+        <ol class='relative ml-1.5 space-y-6 border-l border-border/80 pl-6'>
+          {
+            siteTimeline.map((item) => (
+              <li class='relative'>
+                <span
+                  class='absolute -left-[1.8125rem] top-1.5 size-2 rounded-full border border-foreground/50 bg-background'
+                  aria-hidden='true'
+                />
+                <div class='text-xs font-medium tabular-nums text-muted-foreground'>
+                  {item.date}
+                </div>
+                <p
+                  class='mt-1 text-sm leading-relaxed text-foreground/85'
+                  set:html={item.html}
+                />
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+  </main>
 </PageLayout>
+
+<style is:global>
+  /* Right-Edge Section Rail (Home chapter-rail style) */
+  .about-rail {
+    position: fixed;
+    right: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.65rem;
+    color: hsl(var(--foreground));
+    transition: color 0.35s ease;
+  }
+  .about-dot-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.2rem 0.1rem;
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .about-dot-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateX(6px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .about-dot-btn:hover .about-dot-label,
+  .about-dot-btn.is-active .about-dot-label {
+    opacity: 0.65;
+    transform: translateX(0);
+  }
+  .about-dot-pip {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.22;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  }
+  .about-dot-btn.is-active .about-dot-pip {
+    opacity: 0.95;
+    transform: scale(1.6);
+  }
+
+  @media (max-width: 768px) {
+    .about-rail {
+      display: none;
+    }
+  }
+
+  .about-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.56rem 1.15rem;
+    border-radius: 9999px;
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .about-btn-primary:hover {
+    opacity: 0.86;
+    transform: translateY(-1px);
+    color: hsl(var(--background));
+  }
+
+  .about-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.54rem 1.05rem;
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--border));
+    background: transparent;
+    color: hsl(var(--foreground));
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.22s ease, background-color 0.22s ease, transform 0.22s ease;
+  }
+  .about-btn-secondary:hover {
+    border-color: hsl(var(--foreground));
+    transform: translateY(-1px);
+    color: hsl(var(--foreground));
+  }
+
+  .about-filter-chip {
+    padding: 0.36rem 0.86rem;
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--border));
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.22s ease;
+  }
+  .about-filter-chip:hover {
+    border-color: hsl(var(--foreground) / 0.5);
+    color: hsl(var(--foreground));
+  }
+  .about-filter-chip.is-active {
+    background: hsl(var(--foreground));
+    border-color: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+
+  .about-inline-link {
+    color: hsl(var(--foreground));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--foreground) / 0.28);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.2s ease, opacity 0.2s ease;
+  }
+  .about-inline-link:hover {
+    color: hsl(var(--foreground));
+    text-decoration-color: hsl(var(--foreground));
+  }
+</style>
+
+<script>
+  import { smoothScrollTo } from '@/lib/smooth-scroll'
+
+  let cleanupAbout: (() => void) | null = null
+
+  function initAboutPage() {
+    if (cleanupAbout) {
+      cleanupAbout()
+      cleanupAbout = null
+    }
+
+    const rail = document.getElementById('about-rail')
+    const filterBar = document.getElementById('about-stack-filters')
+    if (!rail && !filterBar) return
+
+    const controller = new AbortController()
+    const { signal } = controller
+
+    // 1. Right-edge dot rail navigation & scroll-spy
+    const railBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#about-rail .about-dot-btn'))
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-about-section]'))
+
+    const setActiveSection = (id: string) => {
+      railBtns.forEach((btn) => {
+        const active = btn.dataset.aboutTarget === id
+        btn.classList.toggle('is-active', active)
+        if (active) {
+          btn.setAttribute('aria-current', 'true')
+        } else {
+          btn.removeAttribute('aria-current')
+        }
+      })
+    }
+
+    railBtns.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const id = btn.dataset.aboutTarget
+          const target = id ? document.getElementById(id) : null
+          if (!target) return
+          const top =
+            id === 'overview'
+              ? 0
+              : Math.max(0, target.getBoundingClientRect().top + window.scrollY - 96)
+          smoothScrollTo(top)
+          setActiveSection(id!)
+          history.replaceState(null, '', `#${id}`)
+        },
+        { signal }
+      )
+    })
+
+    if (sections.length > 0) {
+      let rafId = 0
+      const updateActiveFromScroll = () => {
+        rafId = 0
+        const scrollY = window.scrollY
+        const nearBottom =
+          scrollY + window.innerHeight >= document.documentElement.scrollHeight - 40
+        if (nearBottom) {
+          const lastId = sections[sections.length - 1]?.dataset.aboutSection
+          if (lastId) setActiveSection(lastId)
+          return
+        }
+
+        const anchorY = scrollY + Math.min(260, window.innerHeight * 0.34)
+        let currentId = sections[0]?.dataset.aboutSection ?? 'overview'
+        for (const sec of sections) {
+          const secTop = sec.getBoundingClientRect().top + scrollY
+          if (secTop <= anchorY) {
+            currentId = sec.dataset.aboutSection ?? currentId
+          }
+        }
+        setActiveSection(currentId)
+      }
+
+      const onScroll = () => {
+        if (!rafId) rafId = requestAnimationFrame(updateActiveFromScroll)
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true, signal })
+      window.addEventListener('resize', onScroll, { passive: true, signal })
+      updateActiveFromScroll()
+    }
+
+    // 2. Stack category filter chips
+    if (filterBar) {
+      const chips = Array.from(filterBar.querySelectorAll<HTMLButtonElement>('[data-stack-filter]'))
+      const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-stack-group]'))
+
+      chips.forEach((chip) => {
+        chip.addEventListener(
+          'click',
+          () => {
+            const selected = chip.dataset.stackFilter ?? 'all'
+            chips.forEach((c) => c.classList.toggle('is-active', c === chip))
+            groups.forEach((group) => {
+              const match = selected === 'all' || group.dataset.stackGroup === selected
+              group.classList.toggle('hidden', !match)
+            })
+          },
+          { signal }
+        )
+      })
+    }
+
+    cleanupAbout = () => controller.abort()
+  }
+
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanupAbout) {
+      cleanupAbout()
+      cleanupAbout = null
+    }
+  })
+
+  document.addEventListener('astro:page-load', initAboutPage)
+</script>

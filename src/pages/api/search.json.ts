@@ -216,12 +216,12 @@ export const GET: APIRoute = async () => {
       id: 'page:about',
       kind: 'page',
       title: 'About',
-      description: 'Background, programming languages, creative & dev tools, and personal info.',
+      description: 'Background, CV PDF, online presence, programming languages, and creative & dev tools.',
       url: '/about',
-      tags: ['about', 'tools', 'languages', 'info'],
+      tags: ['about', 'cv', 'resume', 'tools', 'languages', 'info'],
       category: 'Page',
-      headings: ['Hobbies', 'Programming Languages', 'Tools', 'Personal Info', 'About Blog'],
-      body: 'Ray Zhang Norb C++ Python JavaScript TypeScript Go Rust Scala Kotlin Vox Photoshop After Effects Premiere Blender Gaea Realityscan GIMP Graphite Kdenlive Unreal Engine VS Code Jetbrains Neovim Arch Linux SJTU'
+      headings: ['Overview', 'All Walks of My Life', 'Languages & Tools', 'About This Site'],
+      body: 'Ruihang Zhang Ray Zhang Norb CV resume PDF SJTU Shanghai Jiao Tong University ACM Honors Class GAIR Lab C++ Python JavaScript TypeScript Go Rust Scala Kotlin Vox Photoshop After Effects Premiere Blender Gaea RealityScan GIMP Graphite Kdenlive Unreal Engine VS Code JetBrains Neovim Arch Linux'
     }
   ]
 
