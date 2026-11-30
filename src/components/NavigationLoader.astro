@@ -38,7 +38,6 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    view-transition-name: norb-nav-loader;
     transition:
       opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s linear 0s;
@@ -48,7 +47,6 @@
     opacity: 0;
     visibility: visible;
     pointer-events: none;
-    view-transition-name: none;
     transition:
       opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s linear 0.26s;
@@ -406,6 +404,7 @@
         isShown = false
         isLeaving = false
         isCompleting = false
+        document.documentElement.classList.remove('nav-loader-active')
         return
       }
       isShown = false
@@ -420,20 +419,24 @@
       root.classList.remove('is-visible')
       root.classList.add('is-leaving')
       root.setAttribute('aria-hidden', 'true')
-      document.documentElement.classList.remove('nav-loader-active')
 
       clearLeaveCleanup()
       const finalizeLeave = () => {
         clearLeaveCleanup()
         isLeaving = false
         root.classList.remove('is-leaving')
+        document.documentElement.classList.remove('nav-loader-active')
         if (slot) slot.style.setProperty('--o-track-opacity', '0')
         if (glyph) setFillMask(glyph, 0)
       }
 
       leaveTransitionTarget = root
       leaveTransitionHandler = (e: TransitionEvent) => {
-        if (e.target === root && e.propertyName === 'opacity') {
+        if (
+          e.target === root &&
+          e.propertyName === 'opacity' &&
+          parseFloat(getComputedStyle(root).opacity) <= 0.01
+        ) {
           finalizeLeave()
         }
       }
@@ -474,6 +477,8 @@
           stopAnim()
           rafId = requestAnimationFrame(tick)
         }
+      } else if (!rafId && !prefersReduced()) {
+        rafId = requestAnimationFrame(tick)
       }
 
       root.classList.add('is-visible')
@@ -502,7 +507,7 @@
         window.clearTimeout(failsafeTimer)
         failsafeTimer = null
       }
-      if (!isShown) return
+      if (!isShown || isCompleting) return
 
       const now = performance.now()
       const elapsedVisible = now - shownAt
@@ -673,7 +678,14 @@
     })
 
     document.addEventListener('astro:before-swap', (rawEvent) => {
-      const event = rawEvent as Event & { newDocument?: Document }
+      const event = rawEvent as Event & {
+        newDocument?: Document
+        viewTransition?: {
+          ready?: Promise<void>
+          finished?: Promise<void>
+          skipTransition?: () => void
+        }
+      }
 
       // Once the new document is ready to swap, never allow a delayed nav-loader timer to fire late
       if (!isShown && showDelayTimer !== null) {
@@ -681,13 +693,23 @@
         showDelayTimer = null
       }
 
-      if (isShown) {
-        event.newDocument?.documentElement.classList.add('nav-loader-active')
-      }
-
-      // If the navigation loader is visible or fading out while arriving at "/",
-      // suppress the homepage's initial "o" loader before first paint so they never stack or concatenate.
+      // When the navigation loader veil is already visible or fading out, skip the browser's
+      // View Transition animation phase completely so no frozen ::view-transition-old snapshot
+      // of an earlier partial "o" progress frame can ever appear behind or after the live animation.
       if (isShown || isLeaving) {
+        event.newDocument?.documentElement.classList.add('nav-loader-active')
+
+        if (event.viewTransition) {
+          event.viewTransition.ready?.catch(() => {})
+          try {
+            event.viewTransition.skipTransition?.()
+          } catch {
+            // Ignore if transition already finished or skipped
+          }
+        }
+
+        // If arriving at "/", suppress the homepage's initial "o" loader before first paint
+        // so the two loaders never stack or concatenate.
         const incomingHomeLoader = event.newDocument?.getElementById('norb-loader')
         if (incomingHomeLoader) {
           incomingHomeLoader.classList.add('is-done')

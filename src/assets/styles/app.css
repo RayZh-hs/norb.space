@@ -171,18 +171,26 @@ a {
   z-index: 200;
 }
 
-::view-transition-old(norb-nav-loader),
+::view-transition-old(norb-nav-loader) {
+  display: none;
+  animation: none;
+}
+
 ::view-transition-new(norb-nav-loader) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-/* When the navigation loading veil is active, swap the underlying page immediately
-   behind the live "o" overlay instead of freezing it during a 360ms root cross-fade */
-html.nav-loader-active::view-transition-old(root),
-html.nav-loader-active::view-transition-new(root),
-html.nav-loader-active::view-transition-group(site-header) {
+/* When the navigation loading veil is active, suppress all View Transition animations
+   and old snapshots as defense-in-depth alongside viewTransition.skipTransition(). */
+html.nav-loader-active::view-transition-group(*),
+html.nav-loader-active::view-transition-old(*),
+html.nav-loader-active::view-transition-new(*) {
   animation: none !important;
+}
+
+html.nav-loader-active::view-transition-old(*) {
+  display: none !important;
 }
 
 /* Circular Cursor-Expansion Theme Reveal (True Theme Swap, Not Invert Filter) */
