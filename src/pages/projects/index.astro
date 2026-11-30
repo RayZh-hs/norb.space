@@ -111,6 +111,7 @@ const meta = {
         type='button'
         class='proj-overview-trigger'
         aria-expanded='false'
+        aria-label='Open projects overview'
         data-cursor='link'
       >
         <svg class='size-3.5 shrink-0' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.5'>
@@ -119,7 +120,7 @@ const meta = {
           <rect x='1.5' y='9.5' width='5' height='5' rx='1' />
           <rect x='9.5' y='9.5' width='5' height='5' rx='1' />
         </svg>
-        <span id='projects-overview-label'>Overview</span>
+        <span id='projects-overview-label' class='proj-overview-label'>Overview</span>
       </button>
     </div>
 
@@ -135,7 +136,7 @@ const meta = {
           >
             <div class='project-scene-inner mx-auto grid w-full max-w-[82rem] grid-cols-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-12 lg:gap-16'>
               {/* Visual Showcase Half */}
-              <div class='project-visual-col lg:col-span-6'>
+              <div class='project-visual-col min-w-0 lg:col-span-6'>
                 {p.coverSrc ? (
                   <div class='project-cover-frame group'>
                     <img
@@ -183,7 +184,7 @@ const meta = {
               </div>
 
               {/* Editorial Story Half */}
-              <div class='project-story-col lg:col-span-6'>
+              <div class='project-story-col min-w-0 lg:col-span-6'>
                 <div class='flex items-center gap-2.5 text-sm text-muted-foreground'>
                   <span
                     class='inline-block size-2 rounded-full'
@@ -315,37 +316,37 @@ const meta = {
 
     {/* Minimal Bottom Edge Controls */}
     <div class='projects-bottom-bar'>
-      <div class='flex items-center gap-3'>
-        <span id='projects-scene-counter' class='text-xs tabular-nums text-muted-foreground'>
+      <div class='projects-bottom-dock'>
+        <button
+          id='projects-prev-btn'
+          type='button'
+          class='proj-step-btn proj-step-prev'
+          aria-label='Previous project'
+          data-cursor='link'
+        >
+          <span class='proj-arrow-vert' aria-hidden='true'>↑</span>
+          <span class='proj-arrow-horiz' aria-hidden='true'>←</span>
+        </button>
+        <span id='projects-scene-counter' class='proj-scene-counter text-xs tabular-nums text-muted-foreground'>
           1 / {projectsData.length}
         </span>
-        <div class='flex items-center gap-1.5'>
-          <button
-            id='projects-prev-btn'
-            type='button'
-            class='proj-step-btn'
-            aria-label='Previous project'
-            data-cursor='link'
-          >
-            ↑
-          </button>
-          <button
-            id='projects-next-btn'
-            type='button'
-            class='proj-step-btn'
-            aria-label='Next project'
-            data-cursor='link'
-          >
-            ↓
-          </button>
-        </div>
+        <button
+          id='projects-next-btn'
+          type='button'
+          class='proj-step-btn proj-step-next'
+          aria-label='Next project'
+          data-cursor='link'
+        >
+          <span class='proj-arrow-vert' aria-hidden='true'>↓</span>
+          <span class='proj-arrow-horiz' aria-hidden='true'>→</span>
+        </button>
       </div>
     </div>
 
     {/* Optional Zoom-Out Overview Overlay */}
     <div id='projects-overview-overlay' class='projects-overview-overlay' aria-hidden='true'>
-      <div class='mx-auto flex h-full w-full max-w-[78rem] flex-col px-6 pb-20 pt-32 sm:px-10'>
-        <div class='mb-8 flex items-center justify-between'>
+      <div class='projects-overview-inner mx-auto flex h-full w-full max-w-[78rem] flex-col px-6 pb-12 pt-28 sm:px-10 sm:pb-20 sm:pt-32'>
+        <div class='mb-5 flex items-center justify-between sm:mb-8'>
           <h2 class='text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl'>
             All Projects
           </h2>
@@ -729,7 +730,8 @@ const meta = {
   /* Minimal Bottom Edge Controls */
   .projects-bottom-bar {
     position: fixed;
-    inset-x: 0;
+    left: 0;
+    right: 0;
     bottom: 1.5rem;
     z-index: 30;
     margin: 0 auto;
@@ -747,6 +749,18 @@ const meta = {
   }
   .projects-bottom-bar > * {
     pointer-events: auto;
+  }
+  .projects-bottom-dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .proj-scene-counter {
+    order: -1;
+    margin-right: 0.35rem;
+  }
+  .proj-arrow-horiz {
+    display: none;
   }
   .proj-overview-trigger {
     display: inline-flex;
@@ -929,19 +943,148 @@ const meta = {
     }
   }
 
-  /* Responsive Tablet / Mobile */
-  @media (max-width: 1024px) {
+  /* Vertical / Portrait Screens (Mobile, Portrait Tablets & Vertical Monitors) */
+  @media (max-width: 1024px), (max-aspect-ratio: 10/9) {
     .projects-rail {
       display: none;
     }
-    .project-scene {
-      padding: 0.75rem 0 5.5rem;
+    .projects-particle-canvas {
+      opacity: 0.72;
     }
-    .project-scene-inner {
-      margin-block: 0;
+    .projects-stage-app .projects-top-controls {
+      padding: 4.35rem 1rem 0.65rem;
     }
-    .project-emblem-stage {
+    .projects-stage-app .project-scene {
+      overflow-x: hidden;
+      padding: 0.75rem 0 calc(5.75rem + env(safe-area-inset-bottom));
+    }
+    .projects-stage-app .project-scene:not(.is-active) {
+      transform: translate3d(44px, 0, -40px) scale(0.97);
+    }
+    .projects-stage-app .project-scene.is-active {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .projects-stage-app .project-scene.is-before {
+      transform: translate3d(-44px, 0, -40px) scale(0.97);
+    }
+    .projects-stage-app .project-scene.is-after {
+      transform: translate3d(44px, 0, -40px) scale(0.97);
+    }
+    .projects-stage-app .project-scene-inner {
+      margin-block: auto;
+      max-width: 44rem;
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 1.5rem !important;
+    }
+    .projects-stage-app .project-visual-col,
+    .projects-stage-app .project-story-col {
+      grid-column: span 1 / span 1 !important;
+    }
+    .projects-stage-app .project-cover-frame,
+    .projects-stage-app .project-emblem-stage {
       aspect-ratio: 16 / 9;
+      max-height: min(320px, 32svh);
+      border-radius: 1.15rem;
+    }
+    .projects-stage-app .project-title {
+      margin-top: 0.6rem;
+      font-size: clamp(1.9rem, 6.4vw, 2.85rem);
+    }
+    .projects-stage-app .project-desc {
+      margin-top: 0.75rem;
+      font-size: 0.98rem;
+      line-height: 1.55;
+    }
+    .projects-stage-app .project-prose {
+      margin-top: 0.7rem;
+      font-size: 0.88rem;
+      line-height: 1.65;
+    }
+    .projects-stage-app .project-tags {
+      margin-top: 1rem;
+      gap: 0.4rem;
+    }
+    .projects-stage-app .project-related-blogs {
+      margin-top: 1.1rem;
+      padding-top: 0.9rem;
+    }
+    .projects-stage-app .project-actions {
+      margin-top: 1.25rem;
+    }
+
+    /* Centered Frosted Floating Capsule Dock for Thumb Navigation */
+    .projects-bottom-bar {
+      justify-content: center;
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      padding: 0 1rem;
+    }
+    .projects-bottom-dock {
+      gap: 0.65rem;
+      padding: 0.32rem;
+      border-radius: 9999px;
+      border: 1px solid hsl(var(--border) / 0.75);
+      background: hsl(var(--background) / 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.22);
+    }
+    .dark .projects-bottom-dock {
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.65);
+    }
+    .proj-scene-counter {
+      order: 0;
+      margin-right: 0;
+      min-width: 3.5rem;
+      text-align: center;
+      font-weight: 500;
+    }
+    .proj-step-btn {
+      width: 2.3rem;
+      height: 2.3rem;
+      border-color: hsl(var(--border) / 0.65);
+      background: hsl(var(--background) / 0.6);
+    }
+    .proj-arrow-vert {
+      display: none;
+    }
+    .proj-arrow-horiz {
+      display: inline;
+    }
+  }
+
+  /* Compact Narrow Phones */
+  @media (max-width: 640px) {
+    .projects-stage-app .projects-top-controls {
+      gap: 0.45rem;
+      padding: 4.3rem 0.9rem 0.55rem;
+    }
+    .projects-stage-app .proj-cat-pill {
+      padding: 0.3rem 0.72rem;
+      font-size: 0.74rem;
+    }
+    .projects-stage-app .project-scene-inner {
+      gap: 1.15rem !important;
+    }
+    .projects-stage-app .project-cover-frame,
+    .projects-stage-app .project-emblem-stage {
+      max-height: min(240px, 28svh);
+      border-radius: 1rem;
+    }
+    .projects-overview-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .overview-card .p-4 {
+      padding: 0.7rem;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .proj-overview-label {
+      display: none;
+    }
+    .proj-overview-trigger {
+      padding: 0.52rem;
     }
   }
 </style>
@@ -1007,6 +1150,10 @@ const meta = {
       overviewOverlay.setAttribute('aria-hidden', String(!open))
       overviewBtn.classList.toggle('is-open', open)
       overviewBtn.setAttribute('aria-expanded', String(open))
+      overviewBtn.setAttribute(
+        'aria-label',
+        open ? 'Close projects overview' : 'Open projects overview'
+      )
       overviewLabel.textContent = open ? 'Close' : 'Overview'
     }
 
@@ -1033,10 +1180,15 @@ const meta = {
           el.setAttribute('aria-hidden', 'true')
           return
         }
-        el.classList.toggle('is-active', idx === currentIdx)
+        const isNowActive = idx === currentIdx
+        const wasActive = el.classList.contains('is-active')
+        el.classList.toggle('is-active', isNowActive)
         el.classList.toggle('is-before', idx < currentIdx)
         el.classList.toggle('is-after', idx > currentIdx)
-        el.setAttribute('aria-hidden', String(idx !== currentIdx))
+        el.setAttribute('aria-hidden', String(!isNowActive))
+        if (isNowActive && !wasActive) {
+          el.scrollTop = 0
+        }
       })
 
       railBtns.forEach((btn) => {
@@ -1092,6 +1244,7 @@ const meta = {
     catBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         applyCategory(btn.dataset.category ?? 'All', filtered[currentIdx]?.slug)
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' })
       })
     })
 
@@ -1120,7 +1273,7 @@ const meta = {
     // Wheel transitions cleanly between full-viewport project scenes (both mouse wheel & trackpad)
     const onWheel = (e: WheelEvent) => {
       if (window.__norbSearch?.isOpen()) return
-      if (overviewOpen || window.innerWidth <= 1024) return
+      if (overviewOpen || window.innerWidth <= 1024 || window.innerHeight > window.innerWidth * 1.1) return
       const activeScene = filtered[currentIdx] ? sceneEls.get(filtered[currentIdx].slug) : null
       if (activeScene && activeScene.scrollHeight > activeScene.clientHeight + 2) {
         const atTop = activeScene.scrollTop <= 1
@@ -1197,6 +1350,7 @@ const meta = {
     let my = 0
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
       targetMx = (e.clientX / window.innerWidth - 0.5) * 2
       targetMy = (e.clientY / window.innerHeight - 0.5) * 2
     }

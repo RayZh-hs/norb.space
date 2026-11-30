@@ -107,7 +107,7 @@ const chapterNav = [
   {/* Fixed Full-Bleed 3D Morphing Canvas */}
   <canvas id='morph-canvas' class='morph-canvas' aria-hidden='true'></canvas>
 
-  {/* Minimalist Right-Side Chapter Rail (shows active stage label + dot) */}
+  {/* Minimalist Right-Side Chapter Rail (shows active stage label + dot on landscape) */}
   <aside id='chapter-rail' class='chapter-rail' aria-label='Story navigation'>
     {
       chapterNav.map((item) => (
@@ -125,12 +125,33 @@ const chapterNav = [
     }
   </aside>
 
+  {/* Compact Bottom Chapter Dock (shown during Bio chapters on vertical screens) */}
+  <nav id='chapter-rail-mobile' class='chapter-rail-mobile' aria-label='Story chapters'>
+    <span id='chapter-mobile-label' class='chapter-mobile-label'>Developer</span>
+    <span class='chapter-mobile-sep' aria-hidden='true'></span>
+    <div class='chapter-mobile-dots'>
+      {
+        chapterNav.slice(1, 7).map((item) => (
+          <button
+            type='button'
+            class='chapter-mobile-dot'
+            data-target-chapter={item.idx}
+            data-chapter-label={item.label}
+            aria-label={`Jump to ${item.label}`}
+          >
+            <span class='chapter-mobile-pip'></span>
+          </button>
+        ))
+      }
+    </div>
+  </nav>
+
   {/* Unified Scroll Narrative Container */}
   <main id='home-narrative' class='home-narrative'>
     {/* SECTION 0: HERO ("Call me \n Norb") */}
     <section id='hero-section' class='hero-stage' data-scene='0'>
-      <div class='mx-auto flex h-full w-full max-w-[78rem] flex-col justify-between px-6 pb-12 pt-28 sm:px-10 md:pb-14'>
-        <div></div>
+      <div class='hero-stage-inner mx-auto flex h-full w-full max-w-[78rem] flex-col justify-between px-6 pb-12 pt-28 sm:px-10 md:pb-14'>
+        <div class='hero-top-spacer'></div>
 
         <div id='hero-tilt-stage' class='hero-tilt-stage max-w-2xl'>
           <h1 class='hero-title select-none'>
@@ -150,11 +171,11 @@ const chapterNav = [
             </span>
           </h1>
 
-          <p class='hero-subtext mt-8 max-w-md text-base leading-relaxed opacity-70 sm:text-lg'>
+          <p class='hero-subtext mt-6 max-w-md text-base leading-relaxed opacity-70 sm:mt-8 sm:text-lg'>
             An aspiring student developer working on LLM Agentic and Computer Vision
           </p>
 
-          <div class='hero-actions mt-10 flex flex-wrap items-center gap-7 text-sm'>
+          <div class='hero-actions mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm sm:mt-10 sm:gap-7'>
             <a href='/projects' class='hero-portal-link' data-astro-prefetch='viewport' data-cursor='link'>
               <span>Projects</span>
               <span class='portal-arrow' aria-hidden='true'>↗</span>
@@ -179,7 +200,7 @@ const chapterNav = [
     {/* SECTIONS 1-6: STICKY AUTOBIOGRAPHY THEATER WITH STAGED PLATEAUS */}
     <section id='bio-track' class='bio-track' aria-label='Autobiography'>
       <div class='bio-sticky'>
-        <div class='mx-auto flex h-full w-full max-w-[78rem] flex-col justify-center px-6 sm:px-10'>
+        <div class='bio-sticky-inner mx-auto flex h-full w-full max-w-[78rem] flex-col justify-center px-6 sm:px-10'>
           <div id='bio-stage-content' class='bio-stage-content max-w-2xl'>
             {/* Static "I am [a]" + Morphing Role Title */}
             <div class='bio-headline-wrap'>
@@ -228,31 +249,34 @@ const chapterNav = [
 
     {/* SECTION 7: FINALE ("I am Norb" + Contact) */}
     <section id='finale-section' class='finale-stage' data-scene='7'>
-      <div class='mx-auto flex min-h-screen w-full max-w-[78rem] flex-col px-6 pb-8 pt-20 sm:px-10'>
-        <div class='flex flex-1 flex-col justify-center py-8'>
+      <div class='finale-stage-inner mx-auto flex min-h-[100svh] w-full max-w-[78rem] flex-col px-6 pb-8 pt-20 sm:px-10'>
+        <div class='finale-stage-body flex flex-1 flex-col justify-center py-8'>
           <div class='finale-content max-w-[34rem]'>
             <h2 class='finale-heading text-[clamp(3.1rem,7.4vw,6rem)] font-semibold leading-[1.0] tracking-[-0.048em]'>
               <span class='font-light opacity-60'>I am </span><span>Norb</span><span class='opacity-35'>.</span>
             </h2>
 
-            <p class='mt-6 max-w-md text-base leading-relaxed opacity-65 sm:text-[1.0625rem]'>
+            <p class='mt-5 max-w-md text-base leading-relaxed opacity-65 sm:mt-6 sm:text-[1.0625rem]'>
               Always open to conversations on LLM agents, computer vision, creative coding, or a quiet walk through a botanical garden.
             </p>
 
             {/* Contact Information */}
-            <div class='mt-11 border-t border-current/12 pt-8'>
-              <div class='grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-3'>
+            <div class='mt-9 border-t border-current/12 pt-7 sm:mt-11 sm:pt-8'>
+              <div class='grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 sm:gap-x-8'>
                 {
-                  extraLinks.map((item) => (
+                  extraLinks.map((item, idx) => (
                     <a
                       href={item.url}
                       target={item.url.startsWith('http') ? '_blank' : undefined}
                       rel={item.url.startsWith('http') ? 'noopener noreferrer' : undefined}
-                      class='contact-link group inline-flex w-fit flex-col items-start gap-0.5 no-underline'
+                      class:list={[
+                        'contact-link group inline-flex min-w-0 max-w-full w-fit flex-col items-start gap-0.5 no-underline',
+                        idx === 0 && 'col-span-2 sm:col-span-1'
+                      ]}
                       data-cursor='link'
                     >
                       <span class='text-sm font-medium tracking-[-0.01em]'>{item.name}</span>
-                      <span class='text-xs opacity-50 transition-opacity duration-200 group-hover:opacity-90'>
+                      <span class='max-w-full break-all text-xs opacity-50 transition-opacity duration-200 group-hover:opacity-90 sm:break-normal'>
                         {item.label}
                       </span>
                     </a>
@@ -666,10 +690,98 @@ const chapterNav = [
     transform: scale(1.6);
   }
 
-  @media (max-width: 768px) {
+  /* Compact Bottom Chapter Dock for Vertical / Portrait Screens */
+  .chapter-rail-mobile {
+    display: none;
+  }
+
+  @media (max-width: 860px), (max-aspect-ratio: 100/102) {
     .chapter-rail {
       display: none;
     }
+
+    .chapter-rail-mobile {
+      position: fixed;
+      left: 50%;
+      bottom: max(1.1rem, env(safe-area-inset-bottom));
+      transform: translate(-50%, 10px);
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.42rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+      background-color: hsl(var(--background) / 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: hsl(var(--foreground));
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.45s ease,
+        color 0.45s ease,
+        border-color 0.45s ease;
+    }
+    .chapter-rail-mobile.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+    body.home-inverted .chapter-rail-mobile {
+      background-color: color-mix(in srgb, var(--home-inv-bg) 76%, transparent);
+      border-color: color-mix(in srgb, var(--home-inv-fg) 18%, transparent);
+      color: var(--home-inv-fg);
+    }
+    .chapter-mobile-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.72;
+      white-space: nowrap;
+      min-width: 5.5rem;
+      text-align: left;
+    }
+    .chapter-mobile-sep {
+      width: 1px;
+      height: 10px;
+      background: currentColor;
+      opacity: 0.18;
+    }
+    .chapter-mobile-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.15rem;
+    }
+    .chapter-mobile-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.15rem;
+      height: 1.35rem;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+    .chapter-mobile-pip {
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: currentColor;
+      opacity: 0.25;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+    .chapter-mobile-dot.is-active .chapter-mobile-pip {
+      opacity: 0.95;
+      transform: scale(1.65);
+    }
+
+    /* Layered composition: text centered in front, 3D particle sculpture softened behind */
     .bio-copy-viewport {
       min-height: 12.5rem;
     }
@@ -1098,6 +1210,7 @@ const chapterNav = [
       let cx = 0
       let cy = 0
       onTiltMove = (e: PointerEvent) => {
+        if (e.pointerType === 'touch') return
         tx = (e.clientX / window.innerWidth - 0.5) * 2
         ty = (e.clientY / window.innerHeight - 0.5) * 2
       }
@@ -1262,6 +1375,11 @@ const chapterNav = [
     const wordItems = Array.from(document.querySelectorAll<HTMLElement>('.bio-word-item'))
     const copyItems = Array.from(document.querySelectorAll<HTMLElement>('.bio-copy-item'))
     const railDots = Array.from(document.querySelectorAll<HTMLButtonElement>('.chapter-dot-btn'))
+    const mobileRail = document.getElementById('chapter-rail-mobile')
+    const mobileRailLabel = document.getElementById('chapter-mobile-label')
+    const mobileRailDots = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.chapter-mobile-dot')
+    )
 
     let activeBioIdx = 0
     let activeRailIdx = -1
@@ -1297,6 +1415,19 @@ const chapterNav = [
       if (idx === activeRailIdx) return
       activeRailIdx = idx
       railDots.forEach((btn, i) => btn.classList.toggle('is-active', i === idx))
+
+      const inBio = idx >= 1 && idx <= 6
+      mobileRail?.classList.toggle('is-visible', inBio)
+      if (inBio) {
+        mobileRailDots.forEach((btn) => {
+          const targetIdx = Number(btn.dataset.targetChapter ?? '-1')
+          const active = targetIdx === idx
+          btn.classList.toggle('is-active', active)
+          if (active && mobileRailLabel && btn.dataset.chapterLabel) {
+            mobileRailLabel.textContent = btn.dataset.chapterLabel
+          }
+        })
+      }
     }
 
     function getStageTargetScrollY(stageIdx: number): number {
@@ -1437,7 +1568,7 @@ const chapterNav = [
     let starDownTime = 0
     let starDownEligible = false
     const nonStarSelector =
-      'a, button, input, textarea, select, summary, [role="button"], #site-header, #chapter-rail, #norb-search-modal'
+      'a, button, input, textarea, select, summary, [role="button"], #site-header, #chapter-rail, #chapter-rail-mobile, #norb-search-modal'
 
     const onPointerDown = (e: PointerEvent) => {
       isPointerDown = true
@@ -1476,7 +1607,7 @@ const chapterNav = [
       clearSettleTimer()
     }
 
-    railDots.forEach((btn) => {
+    ;[...railDots, ...mobileRailDots].forEach((btn) => {
       btn.addEventListener('click', () => {
         clearSettleTimer()
         const target = Number(btn.dataset.targetChapter ?? '0')

@@ -28,6 +28,8 @@ function isActive(link: string) {
   if (link === '/') return pathname === '/'
   return pathname === link || pathname.startsWith(link + '/')
 }
+
+const activeNavTitle = navItems.find((item) => isActive(item.link))?.title ?? 'Menu'
 ---
 
 <header
@@ -44,7 +46,7 @@ function isActive(link: string) {
     invertedAware && 'header-invert-aware'
   ]}
 >
-  <div class='mx-auto flex h-16 w-full max-w-[78rem] items-center justify-between px-6 sm:px-10'>
+  <div class='relative mx-auto flex h-16 w-full max-w-[78rem] items-center justify-between px-6 sm:px-10'>
     <a
       id='header-brand-link'
       href='/'
@@ -62,33 +64,62 @@ function isActive(link: string) {
       >'s Space</span>
     </a>
 
-    <nav aria-label='Primary' class='flex items-center gap-0.5 sm:gap-2'>
-      {
-        navItems.map((item) => (
-          <a
-            href={item.link}
-            data-astro-prefetch='viewport'
-            data-cursor='link'
-            aria-current={isActive(item.link) ? 'page' : undefined}
-            class:list={[
-              'nav-link relative px-2 py-1.5 text-[13px] tracking-[-0.01em] transition-opacity duration-200 no-underline sm:px-3 sm:text-sm',
-              isActive(item.link)
-                ? 'font-medium opacity-100'
-                : 'opacity-55 hover:opacity-100'
-            ]}
-          >
-            {item.title}
-            {isActive(item.link) && (
-              <span
-                class='absolute inset-x-2 -bottom-0.5 h-[1.5px] bg-current sm:inset-x-3'
-                aria-hidden='true'
-              />
-            )}
-          </a>
-        ))
-      }
+    <div class='flex items-center gap-1 md:gap-2'>
+      {/* Desktop Inline Primary Navigation */}
+      <nav aria-label='Primary' class='hidden items-center gap-1 md:flex lg:gap-2'>
+        {
+          navItems.map((item) => (
+            <a
+              href={item.link}
+              data-astro-prefetch='viewport'
+              data-cursor='link'
+              aria-current={isActive(item.link) ? 'page' : undefined}
+              class:list={[
+                'nav-link relative px-2.5 py-1.5 text-sm tracking-[-0.01em] transition-opacity duration-200 no-underline lg:px-3',
+                isActive(item.link)
+                  ? 'font-medium opacity-100'
+                  : 'opacity-55 hover:opacity-100'
+              ]}
+            >
+              {item.title}
+              {isActive(item.link) && (
+                <span
+                  class='absolute inset-x-2.5 -bottom-0.5 h-[1.5px] bg-current lg:inset-x-3'
+                  aria-hidden='true'
+                />
+              )}
+            </a>
+          ))
+        }
+      </nav>
 
-      <span class='mx-1.5 hidden h-3.5 w-px bg-current opacity-15 sm:inline-block' aria-hidden='true'></span>
+      <span class='mx-1.5 hidden h-3.5 w-px bg-current opacity-15 md:inline-block' aria-hidden='true'></span>
+
+      {/* Vertical / Compact Click Dropdown Trigger */}
+      <button
+        id='mobile-nav-trigger'
+        type='button'
+        aria-expanded='false'
+        aria-controls='mobile-nav-dropdown'
+        aria-haspopup='true'
+        aria-label='Open navigation menu'
+        data-cursor='link'
+        class='mobile-nav-trigger inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium tracking-[-0.01em] md:hidden'
+      >
+        <span>{activeNavTitle}</span>
+        <svg
+          class='mobile-nav-chevron size-3.5 opacity-65'
+          viewBox='0 0 24 24'
+          fill='none'
+          stroke='currentColor'
+          stroke-width='2'
+          stroke-linecap='round'
+          stroke-linejoin='round'
+          aria-hidden='true'
+        >
+          <path d='m6 9 6 6 6-6'></path>
+        </svg>
+      </button>
 
       <button
         id='header-site-search'
@@ -129,13 +160,63 @@ function isActive(link: string) {
         aria-label='GitHub profile'
         title='GitHub'
         data-cursor='link'
-        class='inline-flex size-8 items-center justify-center rounded-full opacity-55 transition-opacity hover:opacity-100'
+        class='hidden size-8 items-center justify-center rounded-full opacity-55 transition-opacity hover:opacity-100 md:inline-flex'
       >
         <svg class='size-4' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
           <path d='M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z'></path>
         </svg>
       </a>
-    </nav>
+    </div>
+
+    {/* Vertical / Compact Click Dropdown Menu */}
+    <div
+      id='mobile-nav-dropdown'
+      class='mobile-nav-dropdown md:hidden'
+      role='region'
+      aria-label='Primary navigation'
+      aria-hidden='true'
+      data-smooth-scroll-ignore
+    >
+      <nav aria-label='Primary mobile' class='flex flex-col gap-0.5 p-1.5'>
+        {
+          navItems.map((item) => (
+            <a
+              href={item.link}
+              data-astro-prefetch='viewport'
+              data-cursor='link'
+              aria-current={isActive(item.link) ? 'page' : undefined}
+              class:list={[
+                'mobile-nav-item flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm tracking-[-0.01em] no-underline',
+                isActive(item.link) ? 'is-active font-medium opacity-100' : 'opacity-72 hover:opacity-100'
+              ]}
+            >
+              <span>{item.title}</span>
+              {isActive(item.link) && <span class='mobile-nav-active-dot' aria-hidden='true' />}
+            </a>
+          ))
+        }
+      </nav>
+
+      <div class='mx-2.5 my-1 h-px bg-current opacity-10' aria-hidden='true'></div>
+
+      <div class='p-1.5 pt-0.5'>
+        <a
+          href='https://github.com/RayZh-hs'
+          target='_blank'
+          rel='noopener noreferrer'
+          data-cursor='link'
+          class='mobile-nav-item flex items-center justify-between rounded-xl px-3.5 py-2 text-[13px] opacity-65 no-underline hover:opacity-100'
+        >
+          <span class='inline-flex items-center gap-2'>
+            <svg class='size-3.5' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
+              <path d='M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z'></path>
+            </svg>
+            <span>GitHub</span>
+          </span>
+          <span class='text-xs opacity-60' aria-hidden='true'>↗</span>
+        </a>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -169,10 +250,107 @@ function isActive(link: string) {
   :global(html:not(.dark)) #minimal-theme-toggle .theme-icon-moon {
     display: block;
   }
+
+  /* Compact / Vertical Click Dropdown */
+  .mobile-nav-trigger {
+    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+    background-color: hsl(var(--background) / 0.52);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: currentColor;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .mobile-nav-trigger:hover,
+  .mobile-nav-trigger.is-open {
+    border-color: color-mix(in srgb, currentColor 34%, transparent);
+    background-color: color-mix(in srgb, currentColor 7%, hsl(var(--background) / 0.72));
+  }
+  .mobile-nav-chevron {
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mobile-nav-trigger.is-open .mobile-nav-chevron {
+    transform: rotate(180deg);
+  }
+
+  .mobile-nav-dropdown {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 1.5rem;
+    width: min(15.5rem, calc(100vw - 3rem));
+    z-index: 60;
+    border-radius: 1rem;
+    border: 1px solid hsl(var(--border) / 0.75);
+    background-color: hsl(var(--background) / 0.88);
+    backdrop-filter: blur(22px) saturate(1.2);
+    -webkit-backdrop-filter: blur(22px) saturate(1.2);
+    box-shadow:
+      0 20px 44px -18px rgba(0, 0, 0, 0.18),
+      0 2px 8px -2px rgba(0, 0, 0, 0.06);
+    color: hsl(var(--foreground));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform-origin: top right;
+    transform: translateY(-6px) scale(0.96);
+    transition:
+      opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.22s ease;
+  }
+  @media (min-width: 640px) {
+    .mobile-nav-dropdown {
+      right: 2.5rem;
+    }
+  }
+  :global(html.dark) .mobile-nav-dropdown {
+    background-color: hsl(var(--background) / 0.9);
+    border-color: hsl(var(--border) / 0.8);
+    box-shadow:
+      0 24px 52px -16px rgba(0, 0, 0, 0.68),
+      0 2px 10px -2px rgba(0, 0, 0, 0.4);
+  }
+  .mobile-nav-dropdown.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+
+  .mobile-nav-item {
+    color: currentColor;
+    transition: background-color 0.16s ease, opacity 0.16s ease;
+  }
+  .mobile-nav-item:hover {
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+  }
+  .mobile-nav-item.is-active {
+    background-color: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .mobile-nav-active-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 9999px;
+    background-color: currentColor;
+    opacity: 0.85;
+  }
+
+  /* Match Home inverted "(I am) Who I am" stage */
+  :global(body.home-inverted) .mobile-nav-trigger {
+    background-color: color-mix(in srgb, var(--home-inv-bg) 55%, transparent);
+    border-color: color-mix(in srgb, var(--home-inv-fg) 22%, transparent);
+  }
+  :global(body.home-inverted) .mobile-nav-dropdown {
+    background-color: color-mix(in srgb, var(--home-inv-bg) 90%, transparent);
+    border-color: color-mix(in srgb, var(--home-inv-fg) 18%, transparent);
+    color: var(--home-inv-fg);
+  }
 </style>
 
 <script>
-  let headerScrollHandler: (() => void) | null = null
+  let headerAbortController: AbortController | null = null
   let isThemeTransitioning = false
 
   function applyTheme(next: 'light' | 'dark') {
@@ -285,26 +463,95 @@ function isActive(link: string) {
   }
 
   function initHeader() {
-    const btn = document.getElementById('minimal-theme-toggle') as HTMLButtonElement | null
-    if (btn && btn.dataset.bound !== '1') {
-      btn.dataset.bound = '1'
-      btn.addEventListener('click', (e) => toggleThemeWithCursorExpansion(e, btn))
-    }
+    headerAbortController?.abort()
+    headerAbortController = new AbortController()
+    const { signal } = headerAbortController
 
-    if (headerScrollHandler) {
-      window.removeEventListener('scroll', headerScrollHandler)
-      headerScrollHandler = null
+    const btn = document.getElementById('minimal-theme-toggle') as HTMLButtonElement | null
+    if (btn) {
+      btn.addEventListener('click', (e) => toggleThemeWithCursorExpansion(e, btn), { signal })
     }
 
     const header = document.getElementById('site-header')
     if (header?.classList.contains('header-transparent')) {
-      headerScrollHandler = () => {
+      const onScroll = () => {
         header.classList.toggle('is-scrolled', window.scrollY > 28)
       }
-      window.addEventListener('scroll', headerScrollHandler, { passive: true })
-      headerScrollHandler()
+      window.addEventListener('scroll', onScroll, { passive: true, signal })
+      onScroll()
+    }
+
+    // Compact / Vertical Click Dropdown
+    const trigger = document.getElementById('mobile-nav-trigger') as HTMLButtonElement | null
+    const dropdown = document.getElementById('mobile-nav-dropdown')
+    const searchBtn = document.getElementById('header-site-search')
+
+    if (trigger && dropdown) {
+      let isOpen = false
+
+      const setMenuOpen = (open: boolean) => {
+        if (isOpen === open) return
+        isOpen = open
+        trigger.classList.toggle('is-open', open)
+        dropdown.classList.toggle('is-open', open)
+        trigger.setAttribute('aria-expanded', String(open))
+        dropdown.setAttribute('aria-hidden', String(!open))
+      }
+
+      trigger.addEventListener(
+        'click',
+        (e) => {
+          e.stopPropagation()
+          setMenuOpen(!isOpen)
+        },
+        { signal }
+      )
+
+      dropdown.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setMenuOpen(false), { signal })
+      })
+
+      searchBtn?.addEventListener('click', () => setMenuOpen(false), { signal })
+
+      document.addEventListener(
+        'click',
+        (e) => {
+          if (!isOpen) return
+          const target = e.target as Node | null
+          if (target && !dropdown.contains(target) && !trigger.contains(target)) {
+            setMenuOpen(false)
+          }
+        },
+        { signal }
+      )
+
+      window.addEventListener(
+        'keydown',
+        (e) => {
+          if (isOpen && e.key === 'Escape') {
+            setMenuOpen(false)
+            trigger.focus()
+          }
+        },
+        { signal }
+      )
+
+      window.addEventListener(
+        'resize',
+        () => {
+          if (isOpen && window.innerWidth >= 768) {
+            setMenuOpen(false)
+          }
+        },
+        { passive: true, signal }
+      )
     }
   }
+
+  document.addEventListener('astro:before-swap', () => {
+    headerAbortController?.abort()
+    headerAbortController = null
+  })
 
   document.addEventListener('astro:page-load', initHeader)
 </script>

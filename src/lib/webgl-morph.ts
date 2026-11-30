@@ -2155,6 +2155,7 @@ export class MorphSceneEngine {
   }
 
   private onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return
     const now = performance.now()
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1
     const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1
@@ -2610,25 +2611,31 @@ export class MorphSceneEngine {
     const lineOpacity = this.opacity * (lineFadeT * lineFadeT * (3 - 2 * lineFadeT))
 
     // Panoramic galaxy anchored toward the bottom-right in Scene 0 for visual balance
-    // against left-aligned Hero typography & top-right nav, transitioning cleanly into Scenes 1-7
-    const isNarrow = window.innerWidth < 860
+    // against left-aligned Hero typography & top-right nav, transitioning cleanly into Scenes 1-7.
+    // On narrow / portrait viewports, center the 3D scene behind the foreground typography.
+    const vw = window.innerWidth || 1
+    const vh = window.innerHeight || 1
+    const aspect = this.canvas.width / Math.max(1, this.canvas.height)
+    const isNarrow = vw < 860 || vh > vw * 1.02
+    const narrowScale = Math.max(0.52, Math.min(0.78, aspect * 1.08))
+
     let offsetX = isNarrow ? 0 : 1.06
     let offsetY = 0
-    let scale = isNarrow ? 0.78 : 0.94
+    let scale = isNarrow ? narrowScale : 0.94
     if (clamped < 1.0) {
       const k = 1 - clamped * clamped * (3 - 2 * clamped)
       offsetX = isNarrow ? 0 : 1.06 + k * 0.16
       offsetY = -k * (isNarrow ? 0.14 : 0.24)
-      scale = (isNarrow ? 0.78 : 0.94) + k * (isNarrow ? 0.14 : 0.14)
+      scale = (isNarrow ? narrowScale : 0.94) + k * 0.14
     } else if (clamped > 5.5 && clamped < 6.5) {
       const k = 1 - Math.abs(clamped - 6.0) * 2
       offsetX = isNarrow ? 0 : 1.06 * (1 - k * 0.28)
-      scale = (isNarrow ? 0.80 : 0.95) + k * 0.05
+      scale = (isNarrow ? narrowScale + 0.02 : 0.95) + k * 0.05
     } else if (clamped >= 6.5) {
       const k = Math.min(1, (clamped - 6.5) * 2)
       const sk = k * k * (3 - 2 * k)
       offsetX = isNarrow ? 0 : 1.06 + sk * 0.22
-      scale = (isNarrow ? 0.78 : 0.92) - sk * 0.08
+      scale = (isNarrow ? narrowScale : 0.92) - sk * 0.08
     }
 
     // Gentle camera parallax in Scene 0 so direct radial push-away interaction & deep FOV shine
