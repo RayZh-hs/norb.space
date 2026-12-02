@@ -23,6 +23,7 @@ const projectsData = await Promise.all(
     const relatedBlogs = getRelatedBlogsForProject(entry, allBlogPosts).map((p) => ({
       id: p.id,
       title: p.data.title,
+      description: p.data.description,
       date: p.data.publishDate.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short'
@@ -40,6 +41,10 @@ const projectsData = await Promise.all(
       : null
 
     const rendered = await entry.render()
+    const hasMore = relatedBlogs.length > 0 || Boolean(entry.data.blogpage)
+    const repoLabel = entry.data.homepage
+      ? entry.data.homepage.replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/$/, '')
+      : ''
 
     return {
       index: idx,
@@ -56,8 +61,10 @@ const projectsData = await Promise.all(
       iconScale: entry.data.icon?.scale ?? 1,
       coverSrc: coverImg?.src ?? '',
       homepage: entry.data.homepage ?? '',
+      repoLabel,
       demopage: entry.data.demopage ?? '',
       blogpage: entry.data.blogpage ?? '',
+      hasMore,
       relatedBlogs,
       Content: rendered.Content
     }
@@ -129,16 +136,20 @@ const meta = {
       {
         projectsData.map((p, idx) => (
           <section
-            class:list={['project-scene', idx === 0 && 'is-active']}
+            class:list={['project-scene', idx === 0 && 'is-active', p.hasMore && 'has-more']}
             data-slug={p.slug}
             data-category={p.category}
+            data-has-more={p.hasMore ? 'true' : 'false'}
             aria-hidden={idx === 0 ? 'false' : 'true'}
           >
             <div class='project-scene-inner mx-auto grid w-full max-w-[82rem] grid-cols-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-12 lg:gap-16'>
               {/* Visual Showcase Half */}
               <div class='project-visual-col min-w-0 lg:col-span-6'>
                 {p.coverSrc ? (
-                  <div class='project-cover-frame group'>
+                  <div
+                    class='project-cover-frame group'
+                    style={`--proj-from: ${p.gradientFrom}; --proj-to: ${p.gradientTo};`}
+                  >
                     <img
                       src={p.coverSrc}
                       alt={p.name}
@@ -185,7 +196,7 @@ const meta = {
 
               {/* Editorial Story Half */}
               <div class='project-story-col min-w-0 lg:col-span-6'>
-                <div class='flex items-center gap-2.5 text-sm text-muted-foreground'>
+                <div class='project-meta flex items-center gap-2.5 text-sm text-muted-foreground'>
                   <span
                     class='inline-block size-2 rounded-full'
                     style={`background-color: ${p.gradientFrom};`}
@@ -222,7 +233,7 @@ const meta = {
                   </div>
                 )}
 
-                {/* Related Blog Notes */}
+                {/* Related Blog Notes (Desktop inline) */}
                 {p.relatedBlogs.length > 0 && (
                   <div class='project-related-blogs mt-7 flex flex-col gap-2 border-t border-border/60 pt-5'>
                     {p.relatedBlogs.map((blog) => (
@@ -273,7 +284,10 @@ const meta = {
                     <a
                       href={`/blog/${p.relatedBlogs[0].id}`}
                       data-cursor='link'
-                      class='proj-btn-secondary'
+                      class:list={[
+                        'proj-btn-secondary',
+                        (p.homepage || p.demopage) && 'proj-action-blog'
+                      ]}
                     >
                       <span>Read Blog</span>
                       <span aria-hidden='true'>→</span>
@@ -282,7 +296,10 @@ const meta = {
                     <a
                       href={p.blogpage}
                       data-cursor='link'
-                      class='proj-btn-secondary'
+                      class:list={[
+                        'proj-btn-secondary',
+                        (p.homepage || p.demopage) && 'proj-action-blog'
+                      ]}
                     >
                       <span>Read Blog</span>
                       <span aria-hidden='true'>→</span>
@@ -291,6 +308,186 @@ const meta = {
                 </div>
               </div>
             </div>
+
+            {/* Mobile Album Pull-Up Sheet: Blogs & More (music-app tracklist drawer) */}
+            {p.hasMore && (
+              <div
+                class='project-mobile-sheet'
+                style={`--proj-from: ${p.gradientFrom}; --proj-to: ${p.gradientTo};`}
+              >
+                <button
+                  type='button'
+                  class='mobile-sheet-handle'
+                  aria-label={`Show blogs and more for ${p.name}`}
+                  aria-expanded='false'
+                >
+                  <span class='mobile-sheet-grabber' aria-hidden='true' />
+
+                  <div class='mobile-sheet-bar-stack'>
+                    <div class='mobile-sheet-peek-row'>
+                      <span class='mobile-sheet-peek-left'>
+                        <span
+                          class='inline-block size-1.5 shrink-0 rounded-full'
+                          style={`background-color: ${p.gradientFrom};`}
+                          aria-hidden='true'
+                        />
+                        <span class='mobile-sheet-peek-title'>
+                          {p.relatedBlogs.length > 0
+                            ? `${p.relatedBlogs.length} ${p.relatedBlogs.length === 1 ? 'Blog' : 'Blogs'} & More`
+                            : 'Blog & More'}
+                        </span>
+                      </span>
+                      <span class='mobile-sheet-peek-cue' aria-hidden='true'>
+                        <svg
+                          class='size-3.5'
+                          viewBox='0 0 16 16'
+                          fill='none'
+                          stroke='currentColor'
+                          stroke-width='1.75'
+                          stroke-linecap='round'
+                          stroke-linejoin='round'
+                        >
+                          <path d='M3.5 10L8 5.5L12.5 10' />
+                        </svg>
+                      </span>
+                    </div>
+
+                    <div class='mobile-sheet-mini-row'>
+                      <span class='mobile-sheet-mini-left'>
+                        <span class='mobile-sheet-mini-art'>
+                          {p.coverSrc ? (
+                            <img src={p.coverSrc} alt='' class='h-full w-full object-cover' loading='lazy' />
+                          ) : (
+                            <>
+                              {p.iconLightSrc && (
+                                <img
+                                  src={p.iconLightSrc}
+                                  alt=''
+                                  class:list={['h-5 w-5 object-contain', p.iconDarkSrc && 'dark:hidden']}
+                                  loading='lazy'
+                                />
+                              )}
+                              {p.iconDarkSrc && (
+                                <img
+                                  src={p.iconDarkSrc}
+                                  alt=''
+                                  class='hidden h-5 w-5 object-contain dark:block'
+                                  loading='lazy'
+                                />
+                              )}
+                            </>
+                          )}
+                        </span>
+                        <span class='mobile-sheet-mini-meta'>
+                          <span class='mobile-sheet-mini-name'>{p.name}</span>
+                          <span class='mobile-sheet-mini-sub'>
+                            {p.category}{p.year ? ` · ${p.year}` : ''}
+                          </span>
+                        </span>
+                      </span>
+                      <span class='mobile-sheet-collapse-cue' aria-hidden='true'>
+                        <svg
+                          class='size-3.5'
+                          viewBox='0 0 16 16'
+                          fill='none'
+                          stroke='currentColor'
+                          stroke-width='1.75'
+                          stroke-linecap='round'
+                          stroke-linejoin='round'
+                        >
+                          <path d='M3.5 6L8 10.5L12.5 6' />
+                        </svg>
+                      </span>
+                    </div>
+                  </div>
+                </button>
+
+                <div class='mobile-sheet-body'>
+                  <div class='mobile-sheet-section'>
+                    <div class='mobile-sheet-section-label'>
+                      <span>Related Blogs</span>
+                      <span class='tabular-nums opacity-60'>
+                        {p.relatedBlogs.length || 1}
+                      </span>
+                    </div>
+
+                    <div class='mobile-tracklist'>
+                      {p.relatedBlogs.length > 0 ? (
+                        p.relatedBlogs.map((blog, bIdx) => (
+                          <a href={`/blog/${blog.id}`} class='mobile-track-item'>
+                            <span class='mobile-track-num'>
+                              {String(bIdx + 1).padStart(2, '0')}
+                            </span>
+                            <span class='mobile-track-info'>
+                              <span class='mobile-track-title'>{blog.title}</span>
+                              {blog.description && (
+                                <span class='mobile-track-desc'>{blog.description}</span>
+                              )}
+                              <span class='mobile-track-date'>{blog.date}</span>
+                            </span>
+                            <span class='mobile-track-arrow' aria-hidden='true'>→</span>
+                          </a>
+                        ))
+                      ) : p.blogpage ? (
+                        <a href={p.blogpage} class='mobile-track-item'>
+                          <span class='mobile-track-num'>01</span>
+                          <span class='mobile-track-info'>
+                            <span class='mobile-track-title'>Read Project Blog</span>
+                            <span class='mobile-track-desc'>{p.description}</span>
+                          </span>
+                          <span class='mobile-track-arrow' aria-hidden='true'>→</span>
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div class='mobile-sheet-section'>
+                    <div class='mobile-sheet-section-label'>
+                      <span>More</span>
+                    </div>
+
+                    <div class='mobile-more-links'>
+                      {p.demopage && (
+                        <a
+                          href={p.demopage}
+                          target={p.demopage.startsWith('/') ? undefined : '_blank'}
+                          rel={p.demopage.startsWith('/') ? undefined : 'noopener noreferrer'}
+                          class='mobile-more-link'
+                        >
+                          <span class='mobile-more-link-text'>
+                            <span class='mobile-more-link-title'>Live Demo</span>
+                            <span class='mobile-more-link-sub'>Open interactive showcase</span>
+                          </span>
+                          <span class='mobile-track-arrow' aria-hidden='true'>↗</span>
+                        </a>
+                      )}
+                      {p.homepage && (
+                        <a
+                          href={p.homepage}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          class='mobile-more-link'
+                        >
+                          <span class='mobile-more-link-text'>
+                            <span class='mobile-more-link-title'>GitHub Repository</span>
+                            {p.repoLabel && <span class='mobile-more-link-sub'>{p.repoLabel}</span>}
+                          </span>
+                          <span class='mobile-track-arrow' aria-hidden='true'>↗</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {p.tags.length > 0 && (
+                      <div class='mobile-more-tags'>
+                        {p.tags.map((tag) => (
+                          <span class='mobile-more-tag'>{tag}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
         ))
       }
@@ -315,7 +512,7 @@ const meta = {
     </aside>
 
     {/* Minimal Bottom Edge Controls */}
-    <div class='projects-bottom-bar'>
+    <div id='projects-bottom-bar' class='projects-bottom-bar'>
       <div class='projects-bottom-dock'>
         <button
           id='projects-prev-btn'
@@ -325,11 +522,24 @@ const meta = {
           data-cursor='link'
         >
           <span class='proj-arrow-vert' aria-hidden='true'>↑</span>
-          <span class='proj-arrow-horiz' aria-hidden='true'>←</span>
+          <span class='proj-arrow-horiz' aria-hidden='true'>‹</span>
         </button>
         <span id='projects-scene-counter' class='proj-scene-counter text-xs tabular-nums text-muted-foreground'>
           1 / {projectsData.length}
         </span>
+        <div id='projects-mobile-dots' class='proj-mobile-dots' role='tablist' aria-label='Projects'>
+          {
+            projectsData.map((p, idx) => (
+              <button
+                type='button'
+                class:list={['proj-mobile-dot', idx === 0 && 'is-active']}
+                data-dot-slug={p.slug}
+                aria-label={`Go to ${p.name}`}
+                aria-selected={idx === 0 ? 'true' : 'false'}
+              />
+            ))
+          }
+        </div>
         <button
           id='projects-next-btn'
           type='button'
@@ -338,7 +548,7 @@ const meta = {
           data-cursor='link'
         >
           <span class='proj-arrow-vert' aria-hidden='true'>↓</span>
-          <span class='proj-arrow-horiz' aria-hidden='true'>→</span>
+          <span class='proj-arrow-horiz' aria-hidden='true'>›</span>
         </button>
       </div>
     </div>
@@ -762,6 +972,10 @@ const meta = {
   .proj-arrow-horiz {
     display: none;
   }
+  .proj-mobile-dots,
+  .project-mobile-sheet {
+    display: none;
+  }
   .proj-overview-trigger {
     display: inline-flex;
     align-items: center;
@@ -943,106 +1157,557 @@ const meta = {
     }
   }
 
-  /* Vertical / Portrait Screens (Mobile, Portrait Tablets & Vertical Monitors) */
+  /* Vertical / Portrait Screens (Music-App Album Carousel & Pull-Up Blogs Sheet) */
   @media (max-width: 1024px), (max-aspect-ratio: 10/9) {
     .projects-rail {
       display: none;
     }
     .projects-particle-canvas {
-      opacity: 0.72;
+      opacity: 0.62;
     }
     .projects-stage-app .projects-top-controls {
-      padding: 4.35rem 1rem 0.65rem;
+      padding: 4.25rem 0.95rem 0.45rem;
     }
+
+    /* Native 1:1 Horizontal Scroll-Snap Album Track */
+    .projects-stage-app .projects-scenes-viewport {
+      display: flex;
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      perspective: none;
+    }
+    .projects-stage-app .projects-scenes-viewport::-webkit-scrollbar {
+      display: none;
+    }
+
     .projects-stage-app .project-scene {
+      --mobile-peek: calc(6.8rem + env(safe-area-inset-bottom));
+      position: relative;
+      inset: auto;
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      display: flex;
+      flex-direction: column;
       overflow-x: hidden;
-      padding: 0.75rem 0 calc(5.75rem + env(safe-area-inset-bottom));
+      overflow-y: hidden;
+      padding: 0;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      transform: none !important;
+      filter: none !important;
+      transition: none;
+      will-change: auto;
     }
-    .projects-stage-app .project-scene:not(.is-active) {
-      transform: translate3d(44px, 0, -40px) scale(0.97);
+    .projects-stage-app .project-scene.is-filtered-out {
+      display: none !important;
     }
-    .projects-stage-app .project-scene.is-active {
-      transform: translate3d(0, 0, 0) scale(1);
+    .projects-stage-app .project-scene.has-more {
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      overscroll-behavior-y: contain;
     }
-    .projects-stage-app .project-scene.is-before {
-      transform: translate3d(-44px, 0, -40px) scale(0.97);
-    }
-    .projects-stage-app .project-scene.is-after {
-      transform: translate3d(44px, 0, -40px) scale(0.97);
-    }
+
+    /* Centered Album Cover Hero (Concise, Balanced, Airy) */
     .projects-stage-app .project-scene-inner {
-      margin-block: auto;
-      max-width: 44rem;
-      grid-template-columns: minmax(0, 1fr) !important;
-      gap: 1.5rem !important;
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 28rem;
+      min-height: 100%;
+      margin: 0 auto;
+      padding: 0.4rem 1.75rem calc(3.75rem + env(safe-area-inset-bottom));
+      gap: 1.35rem !important;
+      scroll-snap-align: start;
+      transform-origin: center center;
+      transform: translate3d(0, calc(var(--sheet-p, 0) * -18px), 0)
+        scale(calc(1 - var(--slide-abs, 0) * 0.065 - var(--sheet-p, 0) * 0.07));
+      opacity: calc((1 - var(--slide-abs, 0) * 0.36) * (1 - var(--sheet-p, 0) * 0.72));
+      will-change: transform, opacity;
     }
-    .projects-stage-app .project-visual-col,
-    .projects-stage-app .project-story-col {
-      grid-column: span 1 / span 1 !important;
+    .projects-stage-app .project-scene.has-more .project-scene-inner {
+      min-height: calc(100% - var(--mobile-peek));
+      padding-bottom: 1.1rem;
+    }
+
+    .projects-stage-app .project-visual-col {
+      width: 100%;
+      display: flex;
+      justify-content: center;
     }
     .projects-stage-app .project-cover-frame,
     .projects-stage-app .project-emblem-stage {
-      aspect-ratio: 16 / 9;
-      max-height: min(320px, 32svh);
-      border-radius: 1.15rem;
+      width: min(64vw, 240px, 31svh);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      max-height: min(240px, 31svh);
+      border-radius: 1.5rem;
+      border-color: hsl(var(--border) / 0.58);
+      box-shadow:
+        0 24px 52px -20px color-mix(in srgb, var(--proj-from, #000) 26%, rgba(0, 0, 0, 0.28)),
+        inset 0 1px 0 hsl(var(--foreground) / 0.06);
     }
-    .projects-stage-app .project-title {
-      margin-top: 0.6rem;
-      font-size: clamp(1.9rem, 6.4vw, 2.85rem);
+    .dark .projects-stage-app .project-cover-frame,
+    .dark .projects-stage-app .project-emblem-stage {
+      box-shadow:
+        0 28px 60px -18px color-mix(in srgb, var(--proj-from, #000) 32%, rgba(0, 0, 0, 0.72)),
+        inset 0 1px 0 hsl(var(--foreground) / 0.08);
     }
-    .projects-stage-app .project-desc {
-      margin-top: 0.75rem;
-      font-size: 0.98rem;
-      line-height: 1.55;
-    }
-    .projects-stage-app .project-prose {
-      margin-top: 0.7rem;
-      font-size: 0.88rem;
-      line-height: 1.65;
-    }
-    .projects-stage-app .project-tags {
-      margin-top: 1rem;
-      gap: 0.4rem;
-    }
-    .projects-stage-app .project-related-blogs {
-      margin-top: 1.1rem;
-      padding-top: 0.9rem;
-    }
-    .projects-stage-app .project-actions {
-      margin-top: 1.25rem;
+    .projects-stage-app .project-emblem-img {
+      max-width: 58%;
+      max-height: 58%;
     }
 
-    /* Centered Frosted Floating Capsule Dock for Thumb Navigation */
+    .projects-stage-app .project-story-col {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .projects-stage-app .project-meta {
+      justify-content: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+    }
+    .projects-stage-app .project-title {
+      margin-top: 0.45rem;
+      font-size: clamp(1.75rem, 6.8vw, 2.35rem);
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+    }
+    .projects-stage-app .project-desc {
+      margin-top: 0.65rem;
+      max-width: 31ch;
+      font-size: 0.94rem;
+      line-height: 1.52;
+      color: hsl(var(--foreground) / 0.78);
+      text-wrap: balance;
+    }
+
+    /* Hide detailed intro & inline blog cards on phone; keep only concise hero */
+    .projects-stage-app .project-prose,
+    .projects-stage-app .project-related-blogs,
+    .projects-stage-app .project-scene.has-more .proj-action-blog {
+      display: none;
+    }
+
+    .projects-stage-app .project-tags {
+      margin-top: 0.9rem;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+    .projects-stage-app .project-tags span {
+      padding: 0.18rem 0.62rem;
+      font-size: 0.7rem;
+      border-color: hsl(var(--border) / 0.55);
+      background: hsl(var(--background) / 0.32);
+    }
+    .projects-stage-app .project-actions {
+      margin-top: 1.15rem;
+      justify-content: center;
+      gap: 0.55rem;
+    }
+    .projects-stage-app .proj-btn-primary,
+    .projects-stage-app .proj-btn-secondary {
+      padding: 0.55rem 1.25rem;
+      font-size: 0.82rem;
+    }
+
+    /* Music-App Pull-Up Sheet: Blogs & More */
+    .projects-stage-app .project-mobile-sheet {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      width: calc(100% - 1.25rem);
+      max-width: 30rem;
+      min-height: 100%;
+      margin: 0 auto;
+      scroll-snap-align: start;
+      border-radius: 1.5rem 1.5rem 0 0;
+      border: 1px solid hsl(var(--border) / 0.62);
+      border-bottom: none;
+      background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--proj-from) 9%, hsl(var(--card) / 0.88)) 0%,
+        hsl(var(--background) / 0.95) 36%,
+        hsl(var(--background) / 0.99) 100%
+      );
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 -14px 36px -20px rgba(0, 0, 0, 0.24);
+    }
+    .dark .projects-stage-app .project-mobile-sheet {
+      box-shadow: 0 -18px 44px -18px rgba(0, 0, 0, 0.72);
+    }
+
+    .mobile-sheet-handle {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      padding: 0.48rem 1.15rem 0.55rem;
+      border: none;
+      border-radius: 1.5rem 1.5rem 0 0;
+      border-bottom: 1px solid hsl(var(--border) / calc(var(--sheet-p, 0) * 0.55));
+      background: hsl(var(--card) / calc(var(--sheet-p, 0) * 0.86));
+      backdrop-filter: blur(calc(var(--sheet-p, 0) * 18px));
+      -webkit-backdrop-filter: blur(calc(var(--sheet-p, 0) * 18px));
+      color: hsl(var(--foreground));
+      cursor: pointer;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mobile-sheet-grabber {
+      width: 2.15rem;
+      height: 0.22rem;
+      border-radius: 9999px;
+      background: hsl(var(--foreground) / 0.22);
+      margin-bottom: 0.42rem;
+      transition: background-color 0.2s ease;
+    }
+    .mobile-sheet-handle:active .mobile-sheet-grabber {
+      background: hsl(var(--foreground) / 0.42);
+    }
+    .mobile-sheet-bar-stack {
+      position: relative;
+      width: 100%;
+      min-height: 2.1rem;
+      display: flex;
+      align-items: center;
+    }
+
+    .mobile-sheet-peek-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      opacity: calc(1 - clamp(0, var(--sheet-p, 0) * 2.4, 1));
+      transform: translateY(calc(var(--sheet-p, 0) * -6px));
+      pointer-events: none;
+    }
+    .mobile-sheet-peek-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .mobile-sheet-peek-title {
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      color: hsl(var(--foreground) / 0.9);
+    }
+    .mobile-sheet-peek-cue,
+    .mobile-sheet-collapse-cue {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 9999px;
+      background: hsl(var(--foreground) / 0.06);
+      color: hsl(var(--muted-foreground));
+    }
+
+    .mobile-sheet-mini-row {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      opacity: clamp(0, (var(--sheet-p, 0) - 0.35) * 1.9, 1);
+      transform: translateY(calc((1 - clamp(0, (var(--sheet-p, 0) - 0.35) * 1.9, 1)) * 6px));
+      pointer-events: none;
+    }
+    .mobile-sheet-mini-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+    .mobile-sheet-mini-art {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.1rem;
+      height: 2.1rem;
+      flex-shrink: 0;
+      overflow: hidden;
+      border-radius: 0.55rem;
+      border: 1px solid hsl(var(--border) / 0.65);
+      background: radial-gradient(
+        circle at 50% 50%,
+        color-mix(in srgb, var(--proj-from) 22%, transparent),
+        hsl(var(--card) / 0.85) 75%
+      );
+    }
+    .mobile-sheet-mini-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .mobile-sheet-mini-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1.15;
+      color: hsl(var(--foreground));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mobile-sheet-mini-sub {
+      font-size: 0.72rem;
+      line-height: 1.2;
+      color: hsl(var(--muted-foreground));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mobile-sheet-body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      padding: 1.15rem 1.15rem calc(2.75rem + env(safe-area-inset-bottom));
+      touch-action: pan-y;
+    }
+    .projects-stage-app.is-mobile-ready .mobile-sheet-body {
+      opacity: clamp(0, (var(--sheet-p, 0) - 0.08) * 1.5, 1);
+      pointer-events: none;
+    }
+    .projects-stage-app.is-mobile-ready .project-scene.is-sheet-expanded .mobile-sheet-body {
+      pointer-events: auto;
+    }
+
+    .mobile-sheet-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .mobile-sheet-section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0.25rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: hsl(var(--muted-foreground));
+    }
+
+    /* Album Tracklist Style Related Blogs */
+    .mobile-tracklist {
+      display: flex;
+      flex-direction: column;
+      border-radius: 1rem;
+      border: 1px solid hsl(var(--border) / 0.55);
+      background: hsl(var(--card) / 0.52);
+      overflow: hidden;
+    }
+    .mobile-track-item {
+      display: grid;
+      grid-template-columns: 1.65rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.9rem 0.95rem;
+      text-decoration: none;
+      color: hsl(var(--foreground));
+      border-bottom: 1px solid hsl(var(--border) / 0.42);
+      transition: background-color 0.18s ease;
+    }
+    .mobile-track-item:last-child {
+      border-bottom: none;
+    }
+    .mobile-track-item:active,
+    .mobile-track-item:hover {
+      background: hsl(var(--foreground) / 0.05);
+      color: hsl(var(--foreground));
+    }
+    .mobile-track-num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+      color: hsl(var(--muted-foreground) / 0.7);
+    }
+    .mobile-track-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 0;
+    }
+    .mobile-track-title {
+      font-size: 0.9rem;
+      font-weight: 500;
+      line-height: 1.3;
+      color: hsl(var(--foreground));
+    }
+    .mobile-track-desc {
+      font-size: 0.76rem;
+      line-height: 1.42;
+      color: hsl(var(--muted-foreground));
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .mobile-track-date {
+      font-size: 0.7rem;
+      color: hsl(var(--muted-foreground) / 0.75);
+      margin-top: 0.1rem;
+    }
+    .mobile-track-arrow {
+      font-size: 0.88rem;
+      color: hsl(var(--muted-foreground));
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+    .mobile-track-item:hover .mobile-track-arrow,
+    .mobile-more-link:hover .mobile-track-arrow {
+      transform: translateX(2px);
+      color: hsl(var(--foreground));
+    }
+
+    /* More Links & Topics inside Sheet */
+    .mobile-more-links {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .mobile-more-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.8rem 0.95rem;
+      border-radius: 0.95rem;
+      border: 1px solid hsl(var(--border) / 0.55);
+      background: hsl(var(--card) / 0.45);
+      text-decoration: none;
+      color: hsl(var(--foreground));
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .mobile-more-link:active,
+    .mobile-more-link:hover {
+      background: hsl(var(--foreground) / 0.05);
+      border-color: hsl(var(--border) / 0.85);
+      color: hsl(var(--foreground));
+    }
+    .mobile-more-link-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+      min-width: 0;
+    }
+    .mobile-more-link-title {
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: hsl(var(--foreground));
+    }
+    .mobile-more-link-sub {
+      font-size: 0.74rem;
+      color: hsl(var(--muted-foreground));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mobile-more-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.25rem;
+    }
+    .mobile-more-tag {
+      padding: 0.25rem 0.7rem;
+      border-radius: 9999px;
+      border: 1px solid hsl(var(--border) / 0.55);
+      background: hsl(var(--card) / 0.45);
+      font-size: 0.72rem;
+      color: hsl(var(--muted-foreground));
+    }
+
+    /* Minimal Bottom Pagination Dots Dock */
     .projects-bottom-bar {
       justify-content: center;
-      bottom: max(1rem, env(safe-area-inset-bottom));
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
       padding: 0 1rem;
+      opacity: calc(1 - clamp(0, var(--dock-hide, 0) * 2.2, 1));
+      transform: translateY(calc(var(--dock-hide, 0) * 12px));
+      transition: opacity 0.16s ease;
+    }
+    .projects-bottom-bar.is-hidden-by-sheet,
+    .projects-bottom-bar.is-hidden-by-sheet > * {
+      pointer-events: none;
     }
     .projects-bottom-dock {
-      gap: 0.65rem;
-      padding: 0.32rem;
+      gap: 0.35rem;
+      padding: 0.22rem 0.32rem;
       border-radius: 9999px;
-      border: 1px solid hsl(var(--border) / 0.75);
-      background: hsl(var(--background) / 0.82);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.22);
+      border: 1px solid hsl(var(--border) / 0.52);
+      background: hsl(var(--background) / 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.18);
     }
     .dark .projects-bottom-dock {
-      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
     }
     .proj-scene-counter {
-      order: 0;
-      margin-right: 0;
-      min-width: 3.5rem;
-      text-align: center;
-      font-weight: 500;
+      display: none;
+    }
+    .proj-mobile-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.36rem;
+      padding: 0 0.25rem;
+    }
+    .proj-mobile-dot {
+      width: 5px;
+      height: 5px;
+      padding: 0;
+      border: none;
+      border-radius: 9999px;
+      background: hsl(var(--foreground) / 0.24);
+      cursor: pointer;
+      transition:
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.24s ease;
+    }
+    .proj-mobile-dot.is-active {
+      width: 18px;
+      background: hsl(var(--foreground) / 0.9);
+    }
+    .proj-mobile-dot.is-hidden {
+      display: none;
     }
     .proj-step-btn {
-      width: 2.3rem;
-      height: 2.3rem;
-      border-color: hsl(var(--border) / 0.65);
-      background: hsl(var(--background) / 0.6);
+      width: 1.7rem;
+      height: 1.7rem;
+      border: none;
+      background: transparent;
+      backdrop-filter: none;
+      color: hsl(var(--muted-foreground));
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .proj-step-btn:hover {
+      background: hsl(var(--foreground) / 0.08);
+      color: hsl(var(--foreground));
+      border-color: transparent;
     }
     .proj-arrow-vert {
       display: none;
@@ -1056,19 +1721,21 @@ const meta = {
   @media (max-width: 640px) {
     .projects-stage-app .projects-top-controls {
       gap: 0.45rem;
-      padding: 4.3rem 0.9rem 0.55rem;
+      padding: 4.15rem 0.9rem 0.4rem;
     }
     .projects-stage-app .proj-cat-pill {
       padding: 0.3rem 0.72rem;
       font-size: 0.74rem;
     }
     .projects-stage-app .project-scene-inner {
-      gap: 1.15rem !important;
+      gap: 1.1rem !important;
+      padding-inline: 1.5rem;
     }
     .projects-stage-app .project-cover-frame,
     .projects-stage-app .project-emblem-stage {
-      max-height: min(240px, 28svh);
-      border-radius: 1rem;
+      width: min(62vw, 224px, 29svh);
+      max-height: min(224px, 29svh);
+      border-radius: 1.35rem;
     }
     .projects-overview-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1076,6 +1743,45 @@ const meta = {
     }
     .overview-card .p-4 {
       padding: 0.7rem;
+    }
+  }
+
+  /* Short Portrait Phones (e.g. iPhone SE 375x667) */
+  @media ((max-width: 1024px) or (max-aspect-ratio: 10/9)) and (max-height: 700px) {
+    .projects-stage-app .project-scene {
+      --mobile-peek: calc(6.2rem + env(safe-area-inset-bottom));
+    }
+    .projects-stage-app .project-scene-inner {
+      gap: 0.85rem !important;
+      padding-top: 0.25rem;
+    }
+    .projects-stage-app .project-cover-frame,
+    .projects-stage-app .project-emblem-stage {
+      width: min(52vw, 178px, 25svh);
+      max-height: min(178px, 25svh);
+      border-radius: 1.2rem;
+    }
+    .projects-stage-app .project-title {
+      margin-top: 0.3rem;
+      font-size: clamp(1.55rem, 6vw, 1.95rem);
+    }
+    .projects-stage-app .project-desc {
+      margin-top: 0.45rem;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+    .projects-stage-app .project-tags {
+      margin-top: 0.65rem;
+    }
+    .projects-stage-app .project-actions {
+      margin-top: 0.85rem;
+    }
+  }
+
+  /* Very Short Landscape Phones Fallback */
+  @media ((max-width: 1024px) or (max-aspect-ratio: 10/9)) and (max-height: 560px) {
+    .projects-stage-app .project-scene {
+      overflow-y: auto;
     }
   }
 
@@ -1116,6 +1822,8 @@ const meta = {
     const allProjects: StageProject[] = JSON.parse(dataEl.textContent || '[]')
     if (!allProjects.length) return
 
+    const viewportEl = document.getElementById('projects-scenes-viewport')!
+    const bottomBarEl = document.getElementById('projects-bottom-bar')!
     const ambientEl = document.getElementById('scene-ambient')!
     const counterEl = document.getElementById('projects-scene-counter')!
     const prevBtn = document.getElementById('projects-prev-btn')!
@@ -1127,12 +1835,18 @@ const meta = {
 
     const catBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#projects-filter-bar .proj-cat-pill'))
     const railBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#projects-rail .proj-rail-btn'))
+    const dotBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#projects-mobile-dots .proj-mobile-dot'))
     const overviewCards = Array.from(document.querySelectorAll<HTMLButtonElement>('#projects-overview-grid .overview-card'))
 
     const sceneEls = new Map<string, HTMLElement>()
     document.querySelectorAll<HTMLElement>('.project-scene').forEach((el) => {
       if (el.dataset.slug) sceneEls.set(el.dataset.slug, el)
     })
+
+    const mobileMedia = window.matchMedia('(max-width: 1024px), (max-aspect-ratio: 10/9)')
+    const isMobileLayout = () => mobileMedia.matches
+
+    app.classList.add('is-mobile-ready')
 
     let selectedCategory = 'All'
     let filtered: StageProject[] = [...allProjects]
@@ -1143,6 +1857,7 @@ const meta = {
     let wheelCooldown = 0
     let wheelAccum = 0
     let lastWheelAt = 0
+    let hScrollRaf = 0
 
     function setOverview(open: boolean) {
       overviewOpen = open
@@ -1167,27 +1882,78 @@ const meta = {
       `
     }
 
-    function renderActiveScene(pushUrl = true) {
+    function updateSceneSheetProgress(scene: HTMLElement): number {
+      const handle = scene.querySelector<HTMLButtonElement>('.mobile-sheet-handle')
+      if (!isMobileLayout() || scene.dataset.hasMore !== 'true') {
+        scene.style.setProperty('--sheet-p', '0')
+        scene.classList.remove('is-sheet-expanded')
+        handle?.setAttribute('aria-expanded', 'false')
+        return 0
+      }
+      const sheet = scene.querySelector<HTMLElement>('.project-mobile-sheet')
+      if (!sheet) return 0
+      const maxScroll = Math.max(1, sheet.offsetTop)
+      const p = Math.max(0, Math.min(1, scene.scrollTop / maxScroll))
+      scene.style.setProperty('--sheet-p', p.toFixed(3))
+      const expanded = p > 0.45
+      scene.classList.toggle('is-sheet-expanded', expanded)
+      handle?.setAttribute('aria-expanded', String(expanded))
+      return p
+    }
+
+    function syncBottomDockForActiveScene() {
+      if (!isMobileLayout()) {
+        bottomBarEl.style.removeProperty('--dock-hide')
+        bottomBarEl.classList.remove('is-hidden-by-sheet')
+        return
+      }
+      const active = filtered[currentIdx]
+      const scene = active ? sceneEls.get(active.slug) : null
+      const p = scene ? updateSceneSheetProgress(scene) : 0
+      bottomBarEl.style.setProperty('--dock-hide', p.toFixed(3))
+      bottomBarEl.classList.toggle('is-hidden-by-sheet', p > 0.2)
+    }
+
+    function resetAllSheets() {
+      sceneEls.forEach((el) => {
+        if (el.scrollTop !== 0) el.scrollTop = 0
+        updateSceneSheetProgress(el)
+      })
+      syncBottomDockForActiveScene()
+    }
+
+    function renderActiveScene(pushUrl = true, syncScroll = true, instantScroll = false) {
       if (!filtered.length) return
       const active = filtered[currentIdx]
       const filteredIndexMap = new Map(filtered.map((p, i) => [p.slug, i]))
+      const mobile = isMobileLayout()
 
       sceneEls.forEach((el, slug) => {
         const idx = filteredIndexMap.get(slug)
         if (idx === undefined) {
           el.classList.remove('is-active', 'is-before')
-          el.classList.add('is-after')
+          el.classList.add('is-after', 'is-filtered-out')
           el.setAttribute('aria-hidden', 'true')
           return
         }
+        el.classList.remove('is-filtered-out')
         const isNowActive = idx === currentIdx
         const wasActive = el.classList.contains('is-active')
         el.classList.toggle('is-active', isNowActive)
         el.classList.toggle('is-before', idx < currentIdx)
         el.classList.toggle('is-after', idx > currentIdx)
         el.setAttribute('aria-hidden', String(!isNowActive))
-        if (isNowActive && !wasActive) {
+        if (!mobile && isNowActive && !wasActive) {
           el.scrollTop = 0
+        }
+        if (mobile && syncScroll) {
+          if (instantScroll) {
+            el.style.setProperty('--slide-abs', isNowActive ? '0' : '1')
+          }
+          if (!isNowActive && el.scrollTop !== 0) {
+            el.scrollTop = 0
+            updateSceneSheetProgress(el)
+          }
         }
       })
 
@@ -1196,6 +1962,15 @@ const meta = {
         const visible = filteredIndexMap.has(slug)
         btn.classList.toggle('is-hidden', !visible)
         btn.classList.toggle('is-active', slug === active.slug)
+      })
+
+      dotBtns.forEach((btn) => {
+        const slug = btn.dataset.dotSlug ?? ''
+        const visible = filteredIndexMap.has(slug)
+        const isCurrent = slug === active.slug
+        btn.classList.toggle('is-hidden', !visible)
+        btn.classList.toggle('is-active', isCurrent)
+        btn.setAttribute('aria-selected', String(isCurrent))
       })
 
       overviewCards.forEach((card) => {
@@ -1207,7 +1982,26 @@ const meta = {
 
       counterEl.textContent = `${currentIdx + 1} / ${filtered.length}`
       updateAmbient(active)
-      targetHelixIdx = currentIdx
+
+      if (mobile) {
+        if (syncScroll) {
+          const activeScene = sceneEls.get(active.slug)
+          if (activeScene && activeScene.scrollTop !== 0) {
+            activeScene.scrollTop = 0
+            updateSceneSheetProgress(activeScene)
+          }
+          const targetLeft = currentIdx * viewportEl.clientWidth
+          viewportEl.scrollTo({
+            left: targetLeft,
+            behavior: instantScroll ? 'instant' : 'smooth'
+          })
+          targetHelixIdx = currentIdx
+        }
+        syncBottomDockForActiveScene()
+      } else {
+        targetHelixIdx = currentIdx
+        syncBottomDockForActiveScene()
+      }
 
       if (pushUrl) {
         const url = new URL(window.location.href)
@@ -1221,10 +2015,10 @@ const meta = {
       }
     }
 
-    function goTo(idx: number) {
+    function goTo(idx: number, instant = false) {
       if (!filtered.length) return
       currentIdx = ((idx % filtered.length) + filtered.length) % filtered.length
-      renderActiveScene(true)
+      renderActiveScene(true, true, instant)
     }
 
     function applyCategory(category: string, preferredSlug?: string) {
@@ -1237,8 +2031,83 @@ const meta = {
 
       const found = preferredSlug ? filtered.findIndex((p) => p.slug === preferredSlug) : -1
       currentIdx = found >= 0 ? found : 0
-      renderActiveScene(true)
+      resetAllSheets()
+      renderActiveScene(true, true, true)
     }
+
+    // Native Horizontal Album Scroll Sync (1:1 coverflow depth + gyroscope spin)
+    const syncFromHorizontalScroll = () => {
+      hScrollRaf = 0
+      if (!isMobileLayout() || !filtered.length) return
+      const width = viewportEl.clientWidth
+      if (width <= 0) return
+
+      const floatIdx = viewportEl.scrollLeft / width
+      targetHelixIdx = floatIdx
+
+      for (let i = 0; i < filtered.length; i++) {
+        const el = sceneEls.get(filtered[i].slug)
+        if (!el) continue
+        const absDist = Math.min(1, Math.abs(i - floatIdx))
+        el.style.setProperty('--slide-abs', absDist.toFixed(3))
+        if (absDist > 0.85 && el.scrollTop !== 0) {
+          el.scrollTop = 0
+          updateSceneSheetProgress(el)
+        }
+      }
+
+      const nearestIdx = Math.max(0, Math.min(filtered.length - 1, Math.round(floatIdx)))
+      if (nearestIdx !== currentIdx) {
+        currentIdx = nearestIdx
+        renderActiveScene(true, false, false)
+      }
+    }
+
+    const onViewportScroll = () => {
+      if (!isMobileLayout() || hScrollRaf) return
+      hScrollRaf = requestAnimationFrame(syncFromHorizontalScroll)
+    }
+
+    // Per-scene vertical pull-up sheet scroll & tap-to-toggle handlers
+    const sceneCleanups: (() => void)[] = []
+    sceneEls.forEach((scene, slug) => {
+      if (scene.dataset.hasMore !== 'true') return
+      let vScrollRaf = 0
+
+      const onSceneScroll = () => {
+        if (!isMobileLayout() || vScrollRaf) return
+        vScrollRaf = requestAnimationFrame(() => {
+          vScrollRaf = 0
+          const p = updateSceneSheetProgress(scene)
+          if (filtered[currentIdx]?.slug === slug) {
+            bottomBarEl.style.setProperty('--dock-hide', p.toFixed(3))
+            bottomBarEl.classList.toggle('is-hidden-by-sheet', p > 0.2)
+          }
+        })
+      }
+
+      const handleBtn = scene.querySelector<HTMLButtonElement>('.mobile-sheet-handle')
+      const onHandleClick = () => {
+        if (!isMobileLayout()) return
+        const sheet = scene.querySelector<HTMLElement>('.project-mobile-sheet')
+        if (!sheet) return
+        const maxScroll = sheet.offsetTop
+        const isOpen = scene.scrollTop > maxScroll * 0.45
+        scene.scrollTo({
+          top: isOpen ? 0 : maxScroll,
+          behavior: 'smooth'
+        })
+      }
+
+      scene.addEventListener('scroll', onSceneScroll, { passive: true })
+      handleBtn?.addEventListener('click', onHandleClick)
+
+      sceneCleanups.push(() => {
+        if (vScrollRaf) cancelAnimationFrame(vScrollRaf)
+        scene.removeEventListener('scroll', onSceneScroll)
+        handleBtn?.removeEventListener('click', onHandleClick)
+      })
+    })
 
     // Bind Controls
     catBtns.forEach((btn) => {
@@ -1255,11 +2124,18 @@ const meta = {
       })
     })
 
+    dotBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = filtered.findIndex((p) => p.slug === btn.dataset.dotSlug)
+        if (idx >= 0) goTo(idx)
+      })
+    })
+
     overviewCards.forEach((card) => {
       card.addEventListener('click', () => {
         const idx = filtered.findIndex((p) => p.slug === card.dataset.overviewSlug)
         if (idx >= 0) {
-          goTo(idx)
+          goTo(idx, isMobileLayout())
           setOverview(false)
         }
       })
@@ -1270,10 +2146,10 @@ const meta = {
     overviewBtn.addEventListener('click', () => setOverview(!overviewOpen))
     overviewClose.addEventListener('click', () => setOverview(false))
 
-    // Wheel transitions cleanly between full-viewport project scenes (both mouse wheel & trackpad)
+    // Wheel transitions cleanly between full-viewport project scenes on desktop
     const onWheel = (e: WheelEvent) => {
       if (window.__norbSearch?.isOpen()) return
-      if (overviewOpen || window.innerWidth <= 1024 || window.innerHeight > window.innerWidth * 1.1) return
+      if (overviewOpen || isMobileLayout()) return
       const activeScene = filtered[currentIdx] ? sceneEls.get(filtered[currentIdx].slug) : null
       if (activeScene && activeScene.scrollHeight > activeScene.clientHeight + 2) {
         const atTop = activeScene.scrollTop <= 1
@@ -1304,34 +2180,36 @@ const meta = {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (window.__norbSearch?.isOpen()) return
-      if (e.key === 'Escape' && overviewOpen) {
-        setOverview(false)
-        return
+      if (e.key === 'Escape') {
+        if (overviewOpen) {
+          setOverview(false)
+          return
+        }
+        if (isMobileLayout()) {
+          const activeScene = filtered[currentIdx] ? sceneEls.get(filtered[currentIdx].slug) : null
+          if (activeScene && activeScene.scrollTop > 12) {
+            activeScene.scrollTo({ top: 0, behavior: 'smooth' })
+            return
+          }
+        }
       }
       if (overviewOpen) return
+      if (isMobileLayout()) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault()
+          goTo(currentIdx + 1)
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault()
+          goTo(currentIdx - 1)
+        }
+        return
+      }
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'j') {
         e.preventDefault()
         goTo(currentIdx + 1)
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'k') {
         e.preventDefault()
         goTo(currentIdx - 1)
-      }
-    }
-
-    // Touch swipe support on mobile/tablet
-    let touchStartX = 0
-    let touchStartY = 0
-    const onTouchStart = (e: TouchEvent) => {
-      if (window.__norbSearch?.isOpen() || overviewOpen || e.touches.length !== 1) return
-      touchStartX = e.touches[0].clientX
-      touchStartY = e.touches[0].clientY
-    }
-    const onTouchEnd = (e: TouchEvent) => {
-      if (window.__norbSearch?.isOpen() || overviewOpen || e.changedTouches.length !== 1) return
-      const dx = e.changedTouches[0].clientX - touchStartX
-      const dy = e.changedTouches[0].clientY - touchStartY
-      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        goTo(currentIdx + (dx < 0 ? 1 : -1))
       }
     }
 
@@ -1359,6 +2237,30 @@ const meta = {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.round(canvas.clientWidth * dpr)
       canvas.height = Math.round(canvas.clientHeight * dpr)
+    }
+
+    const onResizeOrLayoutChange = () => {
+      resizeCanvas()
+      if (isMobileLayout()) {
+        viewportEl.scrollTo({
+          left: currentIdx * viewportEl.clientWidth,
+          behavior: 'instant'
+        })
+        filtered.forEach((p, i) => {
+          const el = sceneEls.get(p.slug)
+          el?.style.setProperty('--slide-abs', i === currentIdx ? '0' : '1')
+        })
+        syncBottomDockForActiveScene()
+      } else {
+        viewportEl.scrollLeft = 0
+        sceneEls.forEach((el) => {
+          el.style.removeProperty('--slide-abs')
+          el.style.removeProperty('--sheet-p')
+          el.classList.remove('is-sheet-expanded')
+        })
+        bottomBarEl.style.removeProperty('--dock-hide')
+        bottomBarEl.classList.remove('is-hidden-by-sheet')
+      }
     }
     resizeCanvas()
 
@@ -1547,22 +2449,24 @@ const meta = {
     window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
-    window.addEventListener('resize', resizeCanvas, { passive: true })
+    window.addEventListener('resize', onResizeOrLayoutChange, { passive: true })
+    mobileMedia.addEventListener('change', onResizeOrLayoutChange)
     window.addEventListener('norb:theme-change', onThemeChange)
-    app.addEventListener('touchstart', onTouchStart, { passive: true })
-    app.addEventListener('touchend', onTouchEnd, { passive: true })
+    viewportEl.addEventListener('scroll', onViewportScroll, { passive: true })
 
     rafId = requestAnimationFrame(renderParticles)
 
     cleanupProjects = () => {
       cancelAnimationFrame(rafId)
+      if (hScrollRaf) cancelAnimationFrame(hScrollRaf)
+      sceneCleanups.forEach((fn) => fn())
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('pointermove', onPointerMove)
-      window.removeEventListener('resize', resizeCanvas)
+      window.removeEventListener('resize', onResizeOrLayoutChange)
+      mobileMedia.removeEventListener('change', onResizeOrLayoutChange)
       window.removeEventListener('norb:theme-change', onThemeChange)
-      app.removeEventListener('touchstart', onTouchStart)
-      app.removeEventListener('touchend', onTouchEnd)
+      viewportEl.removeEventListener('scroll', onViewportScroll)
     }
   }
 

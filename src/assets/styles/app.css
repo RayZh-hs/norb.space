@@ -546,3 +546,28 @@ p.image-caption {
   line-height: 1.4;
   color: hsl(var(--muted-foreground) / 0.85);
 }
+
+/* Markdown annotations / side notes: | text */
+aside.md-annotation {
+  margin-block: 1.25rem;
+  padding: 0.65rem 1rem 0.65rem 1.05rem;
+  border-inline-start: 2.5px solid hsl(var(--primary) / 0.55);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background-color: hsl(var(--muted) / 0.45);
+  font-size: 0.925rem;
+  line-height: 1.65;
+  color: hsl(var(--muted-foreground));
+}
+aside.md-annotation > p {
+  margin-block: 0.5rem;
+}
+aside.md-annotation > p:first-child {
+  margin-top: 0;
+}
+aside.md-annotation > p:last-child {
+  margin-bottom: 0;
+}
+aside.md-annotation strong,
+aside.md-annotation a {
+  color: hsl(var(--foreground) / 0.85);
+}

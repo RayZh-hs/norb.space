@@ -13,11 +13,13 @@ import UnoCSS from 'unocss/astro';
 import { outputCopier } from './src/plugins/output-copier.ts';
 // Local rehype & remark plugins
 import rehypeAutolinkHeadings from './src/plugins/rehype-auto-link-headings.ts';
+import { remarkAnnotation } from './src/plugins/remark-annotation.ts';
 import { remarkAttachment } from './src/plugins/remark-attachment.ts';
 import { remarkGithubCard } from './src/plugins/remark-github-card.ts';
 import { remarkImageCaption } from './src/plugins/remark-image-caption.ts';
 import { remarkThemeImages } from './src/plugins/remark-theme-images.ts';
 // Shiki
+import { customShikiLanguages } from './src/plugins/shiki-languages.ts';
 import { addCopyButton, addLanguage, addTitle, transformerNotationDiff, transformerNotationHighlight, updateStyle } from './src/plugins/shiki-transformers.ts';
 import config from './src/site.config.ts';
 
@@ -83,7 +85,7 @@ export default defineConfig({
   },
   // Markdown Options
   markdown: {
-    remarkPlugins: [remarkMath, remarkThemeImages, remarkAttachment, remarkGithubCard, remarkImageCaption],
+    remarkPlugins: [remarkMath, remarkAnnotation, remarkThemeImages, remarkAttachment, remarkGithubCard, remarkImageCaption],
     rehypePlugins: [
       [rehypeKatex, {}],
       rehypeHeadingIds,
@@ -98,6 +100,7 @@ export default defineConfig({
     ],
     // https://docs.astro.build/en/guides/syntax-highlighting/
     shikiConfig: {
+      langs: customShikiLanguages,
       themes: {
         light: 'github-light',
         dark: 'github-dark'
