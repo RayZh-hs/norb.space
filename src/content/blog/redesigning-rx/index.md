@@ -1,7 +1,7 @@
 ---
 title: Redesigning Rx
 publishDate: 2026-09-21
-description: 'Notes on the redesign of Rx, a compiler for a subset of Rust.'
+description: 'Notes on the redesign of Rx, a subset of Rust for coursework purposes.'
 tags:
   - Compilers
 heroImage: { src: './thumbnail.jpg', color: '#aba7dc' }
@@ -49,7 +49,7 @@ The old Rx spec ignored lifetimes completely. For instance, use after move was U
 
 ## Move, Copy and Reference
 
-Move, copy and reference are arguably one of the more distinct features of Rust. Unlike Java or Python, who references almost everything, or C++ or Haskell who aggressively copies items, Rust uses the more controversial move semantics by default. Due to longstanding programming habits, many students are not familiar with this concept, and we do notice that subsequent languages like Nim copy by default while [guarding move semantics within gates](https://nim-lang.org/docs/destructors.html#move-semantics).
+Move, copy and reference are arguably one of the more distinct features of Rust. Unlike Java or Python, who references almost everything, or Cpp or Haskell who aggressively copies items, Rust uses the more controversial move semantics by default. Due to longstanding programming habits, many students are not familiar with this concept, and we do notice that subsequent languages like Nim copy by default while [guarding move semantics within gates](https://nim-lang.org/docs/destructors.html#move-semantics).
 
 The picture becomes clear when you realize that if use after move is defined as UB due to violation of ownership, then copy behaves the same as move. You can therefore safely assume Copy trait in the language unless explicitly specified with reference (and unless you are concerned with heap allocation side effects). Move semantics can be employed either from the beginning, or as an optimization pass which removes unnecessary copies. These two are equivalent in terms of semantics.
 
@@ -256,7 +256,7 @@ Without needing to specify the type of `2` as `usize` nor `0` as `i32`, and we h
 
 ### Any Int
 
-What is the type of `1`? As we have seen in the previous example, the answer depends on the context. On its own `1` is of type `i32`, but in it may coerce to `u32` or `usize`. Now consider this from another perspective: What is the type of `2_147_483_648`?
+What is the type of `1`? As we have seen in the previous example, the answer depends on the context. On its own `1` is of type `i32`, but it may coerce to `u32` or `usize`. Now consider this from another perspective: What is the type of `2_147_483_648`?
 
 ```rust
 let _ = 2_147_483_648;    // error: literal out of range for `i32`
@@ -292,7 +292,6 @@ use std::alloc::{alloc, dealloc, handle_alloc_error, Layout};
 use std::ptr;
 
 fn main() {
-  // 1. Define the memory layout (size and alignment) for an i32
   let layout = Layout::new::<i32>();
 
   unsafe {
@@ -315,6 +314,183 @@ We "new" a new object with on the heap guarded by a layout, and we deallocate it
 3. Use templated `Box` and `Vec` to provide heap allocation. Only allow templating in this specific case.
 
 We finally decided to go with the third option. Since in this semester the students already wrote `std::vector` in their Data Structure course, this should not be a major burden. The real concern behind this was that subsequent optimization passes may be split into optimizing the underlying `Vec` and `Box` implementation and the compiler itself, which we felt unwise. The consensus was that we could eliminate the need for such through controlling the testcases we provide, or by providing them with DarkSharpness's `std::vector` implementation (maybe? in the future?).
+
+## Shadowing and Visibility
+
+Shadowing is a common feature in many modern programming languages. Shadowing changes the variable a name refers to, and is a major source of confusion. Consider those various examples in Rust:
+
+```rust
+fn main() {
+  let x = 5;
+  //  x = true;  // error: mismatched types. expected integer, found `bool`
+  let x = true;
+}
+```
+
+Here, the second `let x` shadows the first one. The name binding of `x` is changed to a new variable of type `bool`. This overwrite is scoped:
+
+```rust
+fn main() {
+  let x = 5;
+  {
+    let x = true;
+    println!("{}", x);  // prints "true"
+  }
+  println!("{}", x);    // prints "5"
+}
+```
+
+Constants cannot be shadowed in the same scope, but can be shadowed in a nested scope:
+
+```rust
+fn main() {
+  const X: i32 = 5;
+  // const X: bool = true;  // error: the name `x` is defined multiple times  
+  {
+    const X: bool = true;   // this however is allowed
+    println!("{}", X);      // prints "true"
+  }
+  println!("{}", X);        // prints "5"
+}
+```
+
+This rule is the same for functions and structs.
+
+```rust
+fn main() {
+  fn f() {}
+  // fn f() {}  // error: the name `f` is defined multiple times
+  {
+    fn f() {}   // this however is allowed
+    f();        // calls the inner f
+  }
+  f();          // calls the outer f
+}
+```
+
+As you can see, shadowing grows complex when items can be created within scopes. The visibility of each item is bounded by its containing scope and all sub-scopes.
+
+To simplify matters, this year we decided to restrict item definition to the top-level scope. This means that complex cross-shadowing issues are eliminated. We also prohibited shadowing of builtin functions.
+
+## An Order Free Language
+
+In rust, item sequence is not an issue (unlike in Cpp, where you must rely on forward declaration):
+
+```rust
+fn main() {
+  let s = S { x: 1 };
+}
+
+struct S {
+  x: i32,
+}
+```
+
+This is extremely convenient for the user but not for the compiler. Forward declaration is to some extent a legacy from single-pass compilation, where the compiler cannot see the entire program at once. However, with multi-pass compilation, the compiler can handle complex visibility rules and shadowing, see [previous post](https://norb.space/blog/writing-a-compiler-for-rust#semantic-analysis-for-modern-languages). Note that by Rust's definition, Item refers to functions, structs and constants, not variables.
+
+This year, for the sake of simplicity, we decided to guarantee that items be defined before they are used. This also applies to constants, eliminating a corner case in the old Rx spec where circular references can occur:
+
+```rust
+const A = B + 1;
+const B = A;
+```
+
+## Constant Propagation
+
+To what extent should we propagate constants? Rust is very aggressive in constant propagation, and will run a complex propagation pass to evaluate constant expressions at compile time. For instance:
+
+```rust
+const A: [i32; 2] = [1, 2];
+const B: i32 = A[0] + A[1];
+```
+
+Even more aggressively, const functions are allowed to be evaluated at compile time:
+
+```rust
+const fn fib(n: u32) -> u32 {
+  match n {
+    0 => 0,
+    1 => 1,
+    _ => fib(n - 1) + fib(n - 2),
+  }
+}
+
+const FIB_10: u32 = fib(10);
+```
+
+As an academic exercise, requiring a bounded interpreter to evaluate constant expressions is not ideal. Last year, constant propagation was not a required feature. Add this to the fact that rustc sometimes propagates constants into variable definitions:
+
+```rust
+const A: i32 = i32::MAX;
+
+fn main() {
+    let a = A + 1;  // error: this arithmetic operation will overflow
+}
+```
+
+Therefore, after heated discussion, we decided to remove all constant propagation from Rx.
+
+## Confusion about Braces
+
+Consider the following corner case:
+
+```rust
+{ 1 } - 1;
+```
+
+Should this be interpreted as a block expression minus 1, or two separate expressions? In Rust, this depends on the context:
+
+```rust
+fn main() {
+  let a = { 1 } - 1;  // a = 0
+
+  { 1 } - 1;          // interpreted as two separate expressions
+}
+```
+
+Here is the simple rule behind this seemly difficult corner case: If an `ExpressionWithBlock` leads a `Statement`, it is non-greedy. Otherwise, it is greedy. This greedy and non-greedy behavior applies to binary operators, `(` and `[`. It does not apply to `.` and `?`.
+
+Now consider the former case: in `LetStatement`, the `ExpressionWithBlock` is not leading, so it is greedy and consumes the `- 1` section. In the latter case, the `ExpressionWithBlock` is leading, so it is non-greedy. This case is more common when `ExpressionWithBlock` is not `BlockExpression`, for instance:
+
+```rust
+while a > 0 {
+  a -= 1;
+  b += a;
+} - 1;  // interpreted as two separate expressions
+```
+
+However, this is still treated as one expression:
+
+```rust
+while a {
+  a -= 1;
+  b += a;
+  if a <= 0 {
+    break b;
+  }
+}.clone();  // interpreted as one expression
+```
+
+Another confusion with braces is that Rust uses them to construct structs:
+
+```rust
+struct S {
+  x: i32,
+  y: i32,
+}
+
+fn main() {
+  let s = S { x: 1, y: 2 };
+}
+```
+
+This becomes tricky when we mix structs with block expressions:
+
+```rust
+if S {} {}
+```
+
+In the AST phase, `S` is built as an identifier, and before semantic analysis there is no way to know whether to interpret `S {}` or `S` as the expression. To resolve this issue, we decided to require that `if` conditions be not be enclosed with struct constructors.
 
 ## And So On ...
 
