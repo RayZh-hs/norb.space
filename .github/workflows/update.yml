@@ -138,24 +138,55 @@ jobs:
         run: |
           set -euo pipefail
 
-          mkdir -p "$HOME/.ssh"
-          chmod 700 "$HOME/.ssh"
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/id_ed25519"
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+          SSH_DIR="$HOME/.ssh"
+          mkdir -p "$SSH_DIR"
+          chmod 700 "$SSH_DIR"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$SSH_DIR/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
+          chmod 600 "$SSH_DIR/deploy_key" "$SSH_DIR/known_hosts"
+
+          echo "Building OpenSSH 10.6+ client container..."
+          docker build -q -t norb-ssh - <<'EOF'
+          FROM public.ecr.aws/docker/library/alpine:edge
+          RUN apk add --no-cache openssh-client-default && \
+              printf '%s\n' \
+                '#!/bin/sh' \
+                'set -eu' \
+                'mkdir -p /root/.ssh' \
+                'chmod 700 /root/.ssh' \
+                'install -m 600 /ssh/deploy_key /root/.ssh/deploy_key' \
+                'install -m 600 /ssh/known_hosts /root/.ssh/known_hosts' \
+                'exec ssh "$@"' \
+                > /usr/local/bin/run-ssh && \
+              chmod +x /usr/local/bin/run-ssh
+          ENTRYPOINT ["/usr/local/bin/run-ssh"]
+          EOF
+          docker run --rm --entrypoint ssh norb-ssh -V
+          if ! docker run --rm --entrypoint ssh norb-ssh -Q key | grep -Fx 'ssh-mldsa44-ed25519' >/dev/null; then
+            echo "::error::Containerized OpenSSH client does not support ssh-mldsa44-ed25519"
+            exit 1
+          fi
 
           LOCK_HASH="$(sha256sum pnpm-lock.yaml | cut -c1-16)"
           RELEASE_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
 
           SSH_OPTS=(
-            -i "$HOME/.ssh/id_ed25519"
+            -i /root/.ssh/deploy_key
             -o BatchMode=yes
             -o StrictHostKeyChecking=yes
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+            -o UserKnownHostsFile=/root/.ssh/known_hosts
             -o ConnectTimeout=15
             -o ServerAliveInterval=15
             -o ServerAliveCountMax=4
           )
+
+          run_ssh() {
+            docker run --rm --network host -v "$SSH_DIR:/ssh:ro" norb-ssh "${SSH_OPTS[@]}" "$@"
+          }
+
+          run_ssh_stdin() {
+            docker run --rm -i --network host -v "$SSH_DIR:/ssh:ro" norb-ssh "${SSH_OPTS[@]}" "$@"
+          }
 
           ensure_deps_tarball() {
             if [[ ! -f /tmp/deps.tar.gz ]]; then
@@ -181,12 +212,17 @@ jobs:
             port="${port:-22}"
 
             echo "=== Deploying ${RELEASE_ID} to ${label} ==="
-            if ! ssh "${SSH_OPTS[@]}" -p "$port" "norb-deploy@${host}" "has-deps ${LOCK_HASH}"; then
+            local rc=0
+            run_ssh -p "$port" "norb-deploy@${host}" "has-deps ${LOCK_HASH}" || rc=$?
+            if (( rc == 255 || rc == 125 || rc == 126 || rc == 127 )); then
+              echo "::error::SSH/container execution failed for ${label} during has-deps check (exit ${rc})."
+              return 1
+            elif (( rc != 0 )); then
               ensure_deps_tarball
-              ssh "${SSH_OPTS[@]}" -p "$port" "norb-deploy@${host}" "upload-deps ${LOCK_HASH}" < /tmp/deps.tar.gz
+              run_ssh_stdin -p "$port" "norb-deploy@${host}" "upload-deps ${LOCK_HASH}" < /tmp/deps.tar.gz
             fi
 
-            ssh "${SSH_OPTS[@]}" -p "$port" "norb-deploy@${host}" "deploy ${RELEASE_ID} ${LOCK_HASH}" < /tmp/release.tar.gz
+            run_ssh_stdin -p "$port" "norb-deploy@${host}" "deploy ${RELEASE_ID} ${LOCK_HASH}" < /tmp/release.tar.gz
           }
 
           FAILED=0
@@ -200,4 +236,6 @@ jobs:
 
       - name: Cleanup temporary files
         if: always()
-        run: rm -rf "$HOME/.ssh/id_ed25519" /tmp/release.tar.gz /tmp/deps.tar.gz /tmp/prod-deps /tmp/cdn-assets
+        run: |
+          rm -rf "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts" /tmp/release.tar.gz /tmp/deps.tar.gz /tmp/prod-deps /tmp/cdn-assets
+          docker rmi -f norb-ssh >/dev/null 2>&1 || true
