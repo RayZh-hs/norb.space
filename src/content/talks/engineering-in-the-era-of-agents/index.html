@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Engineering in the Era of Agents — Norb's Space</title>
+  <meta name="description" content="Minimalist visual slide deck for Engineering in the Era of Agents: what engineering means, and how we keep up with agents." />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    ;(function () {
+      function resolveIsDark() {
+        var stored = null
+        try {
+          stored = localStorage.getItem('theme')
+        } catch (e) {}
+        if (!stored || stored === 'system') {
+          return window.matchMedia('(prefers-color-scheme: dark)').matches
+        }
+        return stored === 'dark'
+      }
+      var isDark = resolveIsDark()
+      document.documentElement.classList.toggle('dark', isDark)
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+    })()
+  </script>
+  <style>
+    :root {
+      --bg: #fbfbfb;
+      --surface: #ffffff;
+      --surface-subtle: #f2f2f2;
+      --fg: #0f0f0f;
+      --fg-soft: #2e2e2e;
+      --muted: #666666;
+      --border: #e2e2e2;
+      --border-strong: #bebebe;
+      --accent: #597391;
+      --accent-soft: rgba(89, 115, 145, 0.12);
+      --invert-bg: #0f0f0f;
+      --invert-fg: #fbfbfb;
+      --surface-glass: rgba(255, 255, 255, 0.78);
+      --ambient-1: rgba(89, 115, 145, 0.13);
+      --ambient-2: rgba(132, 124, 174, 0.08);
+      --ambient-top: rgba(89, 115, 145, 0.08);
+      --shadow-overlay: 0 24px 64px -20px rgba(0, 0, 0, 0.16);
+
+      --font-sans: 'Satoshi', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+      --text-title: clamp(1.85rem, 3.4vw, 2.9rem);
+      --text-body: clamp(1rem, 1.3vw, 1.18rem);
+      --text-sm: clamp(0.84rem, 0.95vw, 0.92rem);
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --pad-x: clamp(1.5rem, 6.5vw, 5.5rem);
+      --header-h: 3.75rem;
+      --footer-h: 3.5rem;
+    }
+
+    html.dark {
+      --bg: #0b0b0b;
+      --surface: #121212;
+      --surface-subtle: #1b1b1b;
+      --fg: #f5f5f5;
+      --fg-soft: #d4d4d4;
+      --muted: #9a9a9a;
+      --border: #252525;
+      --border-strong: #444444;
+      --accent: #9bb8d3;
+      --accent-soft: rgba(155, 184, 211, 0.14);
+      --invert-bg: #f5f5f5;
+      --invert-fg: #0b0b0b;
+      --surface-glass: rgba(18, 18, 20, 0.76);
+      --ambient-1: rgba(122, 162, 206, 0.16);
+      --ambient-2: rgba(138, 126, 192, 0.11);
+      --ambient-top: rgba(110, 146, 188, 0.09);
+      --shadow-overlay: 0 28px 72px -18px rgba(0, 0, 0, 0.72);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: transparent; border: none; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 4px; }
+
+    /* Progress Hairline */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--fg);
+      transition: width 280ms var(--ease-out);
+    }
+
+    /* Minimal Top Bar */
+    .deck-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      padding: 0 var(--pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .deck-header > * { pointer-events: auto; }
+
+    .deck-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: var(--text-sm);
+      letter-spacing: -0.015em;
+    }
+
+    .deck-brand-home {
+      font-weight: 600;
+      transition: opacity 160ms var(--ease-out);
+    }
+    .deck-brand-home span { font-weight: 400; opacity: 0.55; }
+    .deck-brand-home:hover { opacity: 0.7; }
+
+    .deck-vbar {
+      width: 1px;
+      height: 0.85rem;
+      background: var(--border-strong);
+    }
+
+    .deck-section {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .deck-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .deck-link {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+    .deck-link:hover { color: var(--fg); background: var(--surface-subtle); }
+
+    .icon-btn {
+      width: 2rem;
+      height: 2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      color: var(--muted);
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+    .icon-btn:hover { color: var(--fg); background: var(--surface-subtle); }
+    .icon-btn svg { width: 1rem; height: 1rem; }
+
+    html.dark .icon-sun { display: block; }
+    html.dark .icon-moon { display: none; }
+    html:not(.dark) .icon-sun { display: none; }
+    html:not(.dark) .icon-moon { display: block; }
+
+    /* Dim Ambient Atmospheric Gradient */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(62% 52% at 82% 14%, var(--ambient-1), transparent 72%),
+        radial-gradient(54% 48% at 14% 88%, var(--ambient-2), transparent 72%),
+        linear-gradient(180deg, var(--ambient-top) 0%, transparent 48%);
+      transition: opacity 280ms var(--ease-out);
+    }
+
+    /* Stage & Slides */
+    .deck-stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: calc(var(--header-h) + 0.5rem) var(--pad-x) calc(var(--footer-h) + 0.5rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(12px);
+      transition: opacity 280ms var(--ease-out), transform 320ms var(--ease-out), visibility 0s linear 320ms;
+      overflow-y: auto;
+    }
+
+    .slide.is-prev { transform: translateY(-12px); }
+
+    .slide.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition: opacity 300ms var(--ease-out), transform 340ms var(--ease-out), visibility 0s linear 0s;
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 72rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(1.2rem, 2.8vh, 2.1rem);
+    }
+
+    /* Typography */
+    .hero-title {
+      font-size: clamp(2.7rem, 6vw, 5.4rem);
+      font-weight: 700;
+      line-height: 1.03;
+      letter-spacing: -0.04em;
+      color: var(--fg);
+    }
+
+    .slide-h2 {
+      font-size: var(--text-title);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+      color: var(--fg);
+    }
+
+    .slide-sub {
+      font-size: var(--text-body);
+      color: var(--muted);
+      letter-spacing: -0.01em;
+      margin-top: 0.3rem;
+    }
+
+    .label-title {
+      font-size: var(--text-body);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+
+    .label-muted {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    .inline-link {
+      border-bottom: 1px solid var(--border-strong);
+      padding-bottom: 1px;
+      transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+    .inline-link:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Visual Stage Containers */
+    .visual-stage {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: clamp(1.15rem, 2.8vw, 2.25rem);
+    }
+
+    .visual-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Cover */
+    .cover-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.68fr);
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: center;
+    }
+
+    .cover-lead {
+      margin-top: 1.15rem;
+      font-size: clamp(1.05rem, 1.55vw, 1.35rem);
+      color: var(--muted);
+      letter-spacing: -0.015em;
+      line-height: 1.45;
+    }
+
+    .cover-meta {
+      margin-top: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: var(--text-sm);
+      color: var(--muted);
+    }
+
+    .cover-art {
+      display: flex;
+      justify-content: center;
+    }
+    .cover-art svg { width: min(100%, 23rem); height: auto; }
+
+    @keyframes slowOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .orbit-cw { transform-origin: 180px 180px; animation: slowOrbit 54s linear infinite; }
+    .orbit-ccw { transform-origin: 180px 180px; animation: slowOrbit 76s linear infinite reverse; }
+
+    /* Interactive Keyboard */
+    .evo-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .evo-tab {
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-right: 1px solid var(--border);
+      font-size: var(--text-sm);
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+    .evo-tab:last-child { border-right: none; }
+    .evo-tab:hover { background: var(--surface-subtle); }
+    .evo-tab.is-active { background: var(--invert-bg); color: var(--invert-fg); }
+    .evo-tab strong { font-weight: 600; }
+    .evo-tab span { opacity: 0.65; }
+
+    .evo-board {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: clamp(1.35rem, 3vw, 2.5rem);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.15rem;
+    }
+    .evo-board svg { width: min(100%, 42rem); height: auto; display: block; }
+
+    .kb-key {
+      fill: var(--surface-subtle);
+      stroke: var(--border-strong);
+      stroke-width: 1.25;
+      transition: fill 200ms var(--ease-out), stroke 200ms var(--ease-out), opacity 200ms var(--ease-out);
+    }
+    .kb-key.is-lit { fill: var(--invert-bg); stroke: var(--invert-bg); }
+    .kb-key.is-accent { fill: var(--accent-soft); stroke: var(--accent); }
+    .kb-key.is-dim { opacity: 0.22; }
+
+    .kb-lbl {
+      fill: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      text-anchor: middle;
+      dominant-baseline: central;
+      transition: fill 200ms var(--ease-out), opacity 200ms var(--ease-out);
+    }
+    .kb-lbl.is-lit { fill: var(--invert-fg); }
+    .kb-lbl.is-accent { fill: var(--fg); }
+    .kb-lbl.is-dim { opacity: 0.22; }
+
+    /* Two-column evidence & card grids */
+    .split-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .trio-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .card-glass {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: clamp(1.15rem, 2.4vw, 1.75rem);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .card-glass.is-emphasis {
+      border-color: var(--fg);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .sw-icons {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--fg);
+    }
+
+    .sw-icon {
+      width: 1.55rem;
+      height: 1.55rem;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .card-stat {
+      font-size: clamp(1.35rem, 2.3vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: var(--fg);
+    }
+
+    /* Slide: VibeOS Full-Screen Backdrop */
+    .slide-vibeos {
+      padding: 0;
+    }
+
+    .vibeos-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .vibeos-backdrop img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transform: scale(1.02);
+      filter: blur(1.2px) saturate(0.65);
+      opacity: 0.2;
+      transition: opacity 280ms var(--ease-out);
+    }
+
+    html.dark .vibeos-backdrop img {
+      opacity: 0.28;
+    }
+
+    .vibeos-scrim {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(251, 251, 251, 0.84) 0%, rgba(251, 251, 251, 0.62) 56%, rgba(251, 251, 251, 0.84) 100%);
+    }
+
+    html.dark .vibeos-scrim {
+      background: radial-gradient(circle at 50% 50%, rgba(11, 11, 11, 0.74) 0%, rgba(11, 11, 11, 0.54) 55%, rgba(11, 11, 11, 0.86) 100%);
+    }
+
+    .vibeos-stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      padding: calc(var(--header-h) + 1rem) var(--pad-x) calc(var(--footer-h) + 1rem);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 1.4rem;
+    }
+
+    .vibeos-link {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.35rem;
+      padding: 1rem 2rem;
+      transition: transform 200ms var(--ease-out);
+    }
+    .vibeos-link:hover { transform: translateY(-2px); }
+
+    .play-circle {
+      width: 4.75rem;
+      height: 4.75rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--fg);
+      background: var(--surface-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+    .vibeos-link:hover .play-circle {
+      background: var(--invert-bg);
+      color: var(--invert-fg);
+    }
+
+    /* 2x2 Visual Pattern Grid */
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .pattern-tile {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: clamp(1rem, 2.2vw, 1.5rem);
+      display: grid;
+      grid-template-columns: 5.2rem minmax(0, 1fr);
+      gap: 1.2rem;
+      align-items: center;
+    }
+    .pattern-tile svg { width: 100%; height: auto; display: block; }
+
+    /* Quote flip panel (Slide 13) */
+    .quote-flip {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: clamp(1.25rem, 2.8vw, 2rem) clamp(1.4rem, 3vw, 2.4rem);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .quote-old {
+      font-family: var(--font-mono);
+      font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+      color: var(--muted);
+      text-decoration: line-through;
+      opacity: 0.72;
+    }
+
+    .quote-new {
+      font-size: clamp(1.55rem, 3.1vw, 2.55rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      color: var(--fg);
+    }
+
+    /* Reflection prompt strip (Slide 17 — clean unboxed hairline columns) */
+    .reflect-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+      padding-top: 0.35rem;
+    }
+
+    .reflect-item {
+      border-top: 1px solid var(--border);
+      padding-top: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .reflect-num {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Chapter / Subtitle Divider Slides */
+    .chapter-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: center;
+    }
+
+    .chapter-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .chapter-index {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .chapter-index::after {
+      content: '';
+      width: 3rem;
+      height: 1px;
+      background: var(--border-strong);
+    }
+
+    .chapter-title {
+      font-size: clamp(2.35rem, 5vw, 4.35rem);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.038em;
+      color: var(--fg);
+    }
+
+    .chapter-art {
+      display: flex;
+      justify-content: center;
+    }
+
+    .chapter-art svg {
+      width: min(100%, 13.5rem);
+      height: auto;
+    }
+
+    /* Closing — editorial left-aligned, echoing Cover */
+    .closing-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: center;
+    }
+
+    .closing-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .closing-row {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(1rem, 2.2vw, 1.75rem);
+      padding: clamp(0.85rem, 1.8vh, 1.25rem) 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .closing-row:last-child {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .closing-idx {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .closing-line {
+      font-size: clamp(2rem, 4.2vw, 3.6rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.038em;
+      color: var(--fg);
+    }
+
+    .closing-foot {
+      margin-top: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: var(--text-sm);
+      color: var(--muted);
+    }
+
+    .closing-art {
+      display: flex;
+      justify-content: center;
+    }
+
+    .closing-art svg {
+      width: min(100%, 15rem);
+      height: auto;
+    }
+
+    /* Bottom Bar */
+    .deck-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--footer-h);
+      padding: 0 var(--pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .deck-footer > * { pointer-events: auto; }
+
+    .deck-hints {
+      visibility: hidden;
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      font-size: var(--text-sm);
+      line-height: 1;
+      color: var(--muted);
+    }
+    .deck-hints > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      line-height: 1;
+    }
+
+    .deck-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .counter-btn {
+      font-size: var(--text-sm);
+      color: var(--muted);
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+    .counter-btn:hover { color: var(--fg); background: var(--surface-subtle); }
+
+    /* Modals & Notes */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 11, 11, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1rem, 3vw, 2.5rem);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 180ms var(--ease-out), visibility 0s linear 180ms;
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 200ms var(--ease-out), visibility 0s linear 0s;
+    }
+
+    .modal-panel {
+      width: min(62rem, 100%);
+      max-height: 84dvh;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-overlay);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(8px) scale(0.985);
+      transition: transform 220ms var(--ease-out);
+    }
+    .modal-backdrop.is-open .modal-panel { transform: translateY(0) scale(1); }
+
+    .modal-head {
+      padding: 1rem 1.4rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 1.4rem;
+      overflow-y: auto;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+      gap: 0.75rem;
+    }
+
+    .overview-item {
+      text-align: left;
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+    .overview-item:hover { border-color: var(--fg); }
+    .overview-item.is-current { border-color: var(--fg); background: var(--surface-subtle); }
+
+    .prompt-pre {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      line-height: 1.72;
+      color: var(--fg-soft);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .notes-bar {
+      position: fixed;
+      left: var(--pad-x);
+      right: var(--pad-x);
+      bottom: calc(var(--footer-h) + 0.5rem);
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 0.85rem 1.15rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: var(--shadow-overlay);
+      z-index: 45;
+      display: none;
+      gap: 1rem;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .notes-bar.is-open { display: flex; }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .cover-grid,
+      .chapter-grid,
+      .closing-grid,
+      .pattern-grid,
+      .split-cards,
+      .trio-cards,
+      .reflect-grid {
+        grid-template-columns: 1fr;
+      }
+      .cover-art,
+      .chapter-art,
+      .closing-art,
+      .deck-section,
+      .deck-vbar,
+      .deck-hints {
+        display: none;
+      }
+      .evo-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .evo-tab { border-bottom: 1px solid var(--border); }
+      .evo-tab:nth-child(2n) { border-right: none; }
+      .evo-tab:nth-last-child(-n+2) { border-bottom: none; }
+      .pattern-tile { grid-template-columns: 4rem minmax(0, 1fr); }
+      .slide { justify-content: center; padding-top: calc(var(--header-h) + 0.75rem); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress-fill, .modal-backdrop, .modal-panel, .kb-key, .kb-lbl {
+        transition-duration: 0.01ms !important;
+      }
+      .orbit-cw, .orbit-ccw { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <header class="deck-header">
+    <div class="deck-brand">
+      <a href="/" class="deck-brand-home">Norb<span>'s Space</span></a>
+      <span class="deck-vbar" aria-hidden="true"></span>
+      <span class="deck-section" id="section-label">Opening</span>
+    </div>
+
+    <div class="deck-actions">
+      <a href="/blog/engineering-in-the-era-of-agents" class="deck-link">Blog</a>
+      <button type="button" class="icon-btn" id="btn-notes" title="Speaker notes (S)" aria-label="Toggle speaker notes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h12M4 18h8"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-overview" title="Slide overview (G)" aria-label="Open slide overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-theme" title="Toggle theme (T)" aria-label="Toggle light or dark theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-fullscreen" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="deck-stage" id="deck-stage" aria-live="polite">
+    <!-- 01 · Cover -->
+    <section class="slide is-active" data-section="Opening" data-title="Engineering in the Era of Agents" data-note="开场：AI 来了软件工程已死？作为就业领域确实辉煌不再，但需求仍在，并且下放到了每个人的日常工作里。今天聊聊它经历了什么，为何依旧重要。">
+      <div class="slide-inner cover-grid">
+        <div>
+          <h1 class="hero-title">Engineering in the Era of Agents</h1>
+          <p class="cover-lead">What engineering means — and how we keep up.</p>
+          <div class="cover-meta">
+            <span>Ruihang Zhang, ACM Honors Class Student, Dec. 2026</span>
+          </div>
+        </div>
+
+        <div class="cover-art" aria-hidden="true">
+          <svg viewBox="0 0 360 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="180" cy="180" r="156" stroke="var(--border)" stroke-width="1" />
+            <circle class="orbit-cw" cx="180" cy="180" r="118" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 8" />
+            <circle class="orbit-ccw" cx="180" cy="180" r="76" stroke="var(--fg)" stroke-width="1.2" stroke-dasharray="22 10" opacity="0.6" />
+            <line x1="24" y1="180" x2="336" y2="180" stroke="var(--border)" stroke-width="1" />
+            <line x1="180" y1="24" x2="180" y2="336" stroke="var(--border)" stroke-width="1" />
+            <rect x="148" y="148" width="64" height="64" rx="10" stroke="var(--fg)" stroke-width="1.5" fill="var(--bg)" />
+            <circle cx="180" cy="180" r="7" fill="var(--fg)" />
+            <circle cx="298" cy="180" r="4.5" fill="var(--accent)" />
+            <circle cx="180" cy="104" r="3.5" fill="var(--fg)" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · Chapter 01 Divider -->
+    <section class="slide" data-section="01 The Arc" data-title="01 How We Got Here" data-note="第一章：先回顾传统软件工程为什么长成今天这样，再走过过去几年里我们跨过的四个阶段，直到生产级项目也出现 Agent 的身影。">
+      <div class="slide-inner chapter-grid">
+        <div class="chapter-body">
+          <div class="chapter-index">01</div>
+          <h2 class="chapter-title">How We Got Here</h2>
+        </div>
+        <div class="chapter-art" aria-hidden="true">
+          <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="34" cy="90" r="10" stroke="var(--border-strong)" stroke-width="1.2" />
+            <circle cx="72" cy="90" r="10" stroke="var(--border-strong)" stroke-width="1.2" />
+            <circle cx="110" cy="90" r="10" stroke="var(--fg)" stroke-width="1.4" />
+            <line x1="44" y1="90" x2="62" y2="90" stroke="var(--border-strong)" stroke-width="1.2" />
+            <line x1="82" y1="90" x2="100" y2="90" stroke="var(--fg)" stroke-width="1.3" />
+            <circle cx="148" cy="90" r="16" stroke="var(--fg)" stroke-width="1.6" fill="var(--accent-soft)" />
+            <circle cx="148" cy="90" r="5" fill="var(--fg)" />
+            <line x1="120" y1="90" x2="132" y2="90" stroke="var(--accent)" stroke-width="1.5" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Humans are Bounded by Nature -->
+    <section class="slide" data-section="01 The Arc" data-title="Humans are Bounded by Nature" data-note="传统软件工程并非繁文缛节，而是对抗物理限制：人类上下文窗口很小（所以堆叠多层抽象），团队需要清晰边界才能并行协作不腐化。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">Humans are Bounded by Nature</h2>
+          <p class="slide-sub">Classical engineering solved two physical limits: human memory and parallel teams.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Small human context viewing layered abstractions alongside unified collaboration contracts">
+          <svg viewBox="0 0 880 290" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left half: Bounded memory -> Tall stacks -->
+            <text x="210" y="28" fill="var(--fg)" font-size="13.5" font-weight="600" text-anchor="middle">Bounded Human Memory</text>
+
+            <rect x="24" y="114" width="118" height="62" rx="9" fill="var(--invert-bg)" />
+            <text x="83" y="142" fill="var(--invert-fg)" font-size="12.5" font-weight="600" text-anchor="middle">Human</text>
+            <text x="83" y="160" fill="var(--invert-fg)" font-size="11" text-anchor="middle" opacity="0.72">Small window</text>
+
+            <polygon points="142,124 202,108 202,152 142,166" fill="var(--accent-soft)" />
+            <line x1="142" y1="124" x2="202" y2="108" stroke="var(--accent)" stroke-width="1.1" stroke-dasharray="4 4" />
+            <line x1="142" y1="166" x2="202" y2="152" stroke="var(--accent)" stroke-width="1.1" stroke-dasharray="4 4" />
+
+            <rect x="206" y="54" width="194" height="40" rx="7" stroke="var(--border)" stroke-width="1.2" fill="var(--surface-subtle)" opacity="0.55" />
+            <text x="224" y="79" fill="var(--muted)" font-size="12.5">Interface</text>
+
+            <rect x="206" y="106" width="194" height="48" rx="7" stroke="var(--fg)" stroke-width="1.7" fill="var(--bg)" />
+            <text x="224" y="135" fill="var(--fg)" font-size="13" font-weight="600">Design Patterns</text>
+
+            <rect x="206" y="166" width="194" height="40" rx="7" stroke="var(--border)" stroke-width="1.2" fill="var(--surface-subtle)" opacity="0.55" />
+            <text x="224" y="191" fill="var(--muted)" font-size="12.5">Shared Frameworks</text>
+
+            <rect x="206" y="218" width="194" height="40" rx="7" stroke="var(--border)" stroke-width="1.2" fill="var(--surface-subtle)" opacity="0.4" />
+            <text x="224" y="243" fill="var(--muted)" font-size="12.5">Runtime / OS</text>
+
+            <!-- Divider -->
+            <line x1="440" y1="20" x2="440" y2="270" stroke="var(--border)" stroke-width="1" />
+
+            <!-- Right half: Unified boundaries -> Parallel collaboration -->
+            <text x="660" y="28" fill="var(--fg)" font-size="13.5" font-weight="600" text-anchor="middle">Boundaries Enable Collaboration</text>
+
+            <circle cx="496" cy="96" r="15" stroke="var(--fg)" stroke-width="1.4" fill="var(--bg)" />
+            <text x="496" y="100" fill="var(--fg)" font-size="11" font-weight="600" text-anchor="middle">A</text>
+            <circle cx="496" cy="156" r="15" stroke="var(--fg)" stroke-width="1.4" fill="var(--bg)" />
+            <text x="496" y="160" fill="var(--fg)" font-size="11" font-weight="600" text-anchor="middle">B</text>
+            <circle cx="496" cy="216" r="15" stroke="var(--fg)" stroke-width="1.4" fill="var(--bg)" />
+            <text x="496" y="220" fill="var(--fg)" font-size="11" font-weight="600" text-anchor="middle">C</text>
+
+            <line x1="511" y1="96" x2="622" y2="96" stroke="var(--fg)" stroke-width="1.4" />
+            <line x1="511" y1="156" x2="622" y2="156" stroke="var(--fg)" stroke-width="1.4" />
+            <line x1="511" y1="216" x2="622" y2="216" stroke="var(--fg)" stroke-width="1.4" />
+
+            <rect x="624" y="68" width="48" height="176" rx="8" stroke="var(--fg)" stroke-width="1.6" fill="var(--surface-subtle)" />
+            <text x="648" y="156" fill="var(--fg)" font-size="12" font-weight="600" text-anchor="middle" transform="rotate(-90 648 156)">Contract</text>
+
+            <line x1="672" y1="96" x2="758" y2="142" stroke="var(--fg)" stroke-width="1.4" />
+            <line x1="672" y1="156" x2="758" y2="156" stroke="var(--fg)" stroke-width="1.4" />
+            <line x1="672" y1="216" x2="758" y2="170" stroke="var(--fg)" stroke-width="1.4" />
+
+            <rect x="760" y="122" width="96" height="68" rx="10" fill="var(--invert-bg)" />
+            <text x="808" y="161" fill="var(--invert-fg)" font-size="14" font-weight="600" text-anchor="middle">Goal</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Four Chapters in Five Years (Interactive Keyboard) -->
+    <section class="slide" id="slide-keyboard" data-section="01 The Arc" data-title="Four Chapters in Five Years" data-note="按 Space 或 → 依次走过四幕：1. 手写每一行代码 → 2. 修正 Tab 与对话补全 → 3. 提前为 Agent 规划并 Proceed → 4. Agent 开始在生产级项目里领跑。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">Four Chapters in Five Years</h2>
+          <p class="slide-sub">From typing every character to steering autonomous collaborators.</p>
+        </div>
+
+        <div class="evo-tabs" role="tablist" aria-label="Four stages of human-agent programming">
+          <button type="button" class="evo-tab is-active" role="tab" aria-selected="true" data-evo="0">
+            <strong>01 Write</strong><span>By ourselves</span>
+          </button>
+          <button type="button" class="evo-tab" role="tab" aria-selected="false" data-evo="1">
+            <strong>02 Correct</strong><span>Tab &amp; chat</span>
+          </button>
+          <button type="button" class="evo-tab" role="tab" aria-selected="false" data-evo="2">
+            <strong>03 Plan</strong><span>Ahead for agents</span>
+          </button>
+          <button type="button" class="evo-tab" role="tab" aria-selected="false" data-evo="3">
+            <strong>04 Co-Lead</strong><span>In production</span>
+          </button>
+        </div>
+
+        <div class="evo-board">
+          <div id="evo-svg-host" style="width: 100%; display: flex; justify-content: center;"></div>
+          <div class="label-muted mono" id="evo-caption">All Keys  →  Writing every line by ourselves</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 · Into Production -->
+    <section class="slide" data-section="01 The Arc" data-title="Into Production" data-note="转折点：曾经以为生产级系统只属于人类。今天连 Linux 都已有 Agent 参与贡献，而 SGLang 贡献榜第一名是 Claude。那么软件工程还意味着什么？">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">Into Production</h2>
+          <p class="slide-sub">Every line we drew around "only humans" moved — all the way into production.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Retreating human-only boundaries leading into production systems">
+          <svg viewBox="0 0 880 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <line x1="36" y1="62" x2="836" y2="62" stroke="var(--fg)" stroke-width="1.6" />
+            <path d="M827 55 L839 62 L827 69" stroke="var(--fg)" stroke-width="1.6" fill="none" />
+
+            <!-- Passed boundaries -->
+            <line x1="150" y1="30" x2="150" y2="94" stroke="var(--border-strong)" stroke-width="1.3" stroke-dasharray="4 4" />
+            <text x="150" y="20" fill="var(--muted)" font-size="12" text-anchor="middle" text-decoration="line-through">"Can't write real logic"</text>
+
+            <line x1="390" y1="30" x2="390" y2="94" stroke="var(--border-strong)" stroke-width="1.3" stroke-dasharray="4 4" />
+            <text x="390" y="20" fill="var(--muted)" font-size="12" text-anchor="middle" text-decoration="line-through">"Can't debug big repos"</text>
+
+            <line x1="630" y1="30" x2="630" y2="94" stroke="var(--border-strong)" stroke-width="1.3" stroke-dasharray="4 4" />
+            <text x="630" y="20" fill="var(--muted)" font-size="12" text-anchor="middle" text-decoration="line-through">"Not production-grade"</text>
+
+            <circle cx="150" cy="62" r="4.5" fill="var(--border-strong)" />
+            <circle cx="390" cy="62" r="4.5" fill="var(--border-strong)" />
+            <circle cx="630" cy="62" r="4.5" fill="var(--border-strong)" />
+            <circle cx="792" cy="62" r="6.5" fill="var(--accent)" />
+            <text x="792" y="106" fill="var(--fg)" font-size="12.5" font-weight="600" text-anchor="middle">Today</text>
+          </svg>
+        </div>
+
+        <div class="split-cards">
+          <div class="card-glass">
+            <div class="card-head">
+              <span class="card-kicker">Kernel Infrastructure</span>
+              <span class="sw-icons" aria-hidden="true">
+                <!-- Linux (Tux) -->
+                <svg class="sw-icon" viewBox="0 0 32 32" fill="none">
+                  <path fill="currentColor" d="m29.895 23.542l-1.724-3.447a2 2 0 0 0-1.789-1.106h-.468a14.9 14.9 0 0 0-1.82-4.597C23.065 12.442 22 10.428 22 8a6 6 0 0 0-12 0a13 13 0 0 1-2.049 6.215a14.7 14.7 0 0 0-1.87 4.776h-.463a2 2 0 0 0-1.789 1.106l-1.723 3.447a1 1 0 0 0 .097 1.05l4.029 5.326a3 3 0 0 0 3.848.652l1.874-1.124A13.8 13.8 0 0 0 16 30a13.8 13.8 0 0 0 4.049-.553l1.871 1.123a3 3 0 0 0 1.539.43a3.04 3.04 0 0 0 2.338-1.119l4-5.288a1 1 0 0 0 .098-1.051m-7.569-8.216a14.8 14.8 0 0 1 1.56 3.663h-2.148a16.7 16.7 0 0 0-.98-2.645a12.7 12.7 0 0 1-.879-2.446a9 9 0 0 0 1.003-1.427l.039-.072a31 31 0 0 0 1.405 2.927M12 21a9.4 9.4 0 0 1 1.073-3.852c.256-.582.516-1.175.726-1.799a4.05 4.05 0 0 0 4.402 0c.21.624.47 1.217.726 1.8A9.4 9.4 0 0 1 20 21c0 1.288-.415 3-4 3s-4-1.712-4-3m6.51-8.575A3.63 3.63 0 0 1 16 14a3.63 3.63 0 0 1-2.51-1.576a7.64 7.64 0 0 1 5.02 0ZM12 8a4 4 0 0 1 8 0a11 11 0 0 0 .467 3.115a8 8 0 0 0-1.467-.63V8h-2v2.054a9.3 9.3 0 0 0-2 0V8h-2v2.485a8 8 0 0 0-1.478.637A10.7 10.7 0 0 0 12 8m-2.285 7.16a30 30 0 0 0 1.354-2.78l.049.09a9 9 0 0 0 1.003 1.428a12.7 12.7 0 0 1-.879 2.445a16.7 16.7 0 0 0-.98 2.648H8.104a14 14 0 0 1 1.61-3.832m1.37 12.477l-2.034 1.22a.99.99 0 0 1-1.253-.18l-3.626-4.794l1.446-2.892h3.706l2.166 5.394a1.004 1.004 0 0 1-.405 1.252m2.316.117a2.96 2.96 0 0 0-.056-2.11A9 9 0 0 0 16 26a9 9 0 0 0 2.656-.356a3 3 0 0 0-.054 2.11a13.9 13.9 0 0 1-5.2 0Zm10.83.884a.996.996 0 0 1-1.282.217l-2.034-1.22a1.01 1.01 0 0 1-.396-1.273l2.157-5.373h3.705l1.446 2.892Z"/>
+                </svg>
+              </span>
+            </div>
+            <div class="card-stat">Linux</div>
+            <p class="label-muted">Agent-assisted contributions entering serious low-level kernel workflows.</p>
+          </div>
+
+          <div class="card-glass is-emphasis">
+            <div class="card-head">
+              <span class="card-kicker">Production LLM Serving</span>
+              <span class="sw-icons" aria-hidden="true">
+                <!-- SGLang serving bolt -->
+                <svg class="sw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2.5 20 7 20 17 12 21.5 4 17 4 7 12 2.5" />
+                  <path d="M13 6.8 8.8 12.4h3.6L11 17.2l4.2-5.6h-3.6L13 6.8Z" fill="currentColor" stroke="none" />
+                </svg>
+                <!-- Claude starburst -->
+                <svg class="sw-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.9" stroke-linecap="round">
+                  <line x1="12" y1="2.5" x2="12" y2="21.5" />
+                  <line x1="2.5" y1="12" x2="21.5" y2="12" />
+                  <line x1="5.3" y1="5.3" x2="18.7" y2="18.7" />
+                  <line x1="18.7" y1="5.3" x2="5.3" y2="18.7" />
+                  <circle cx="12" cy="12" r="2.2" fill="var(--accent)" stroke="none" />
+                </svg>
+              </span>
+            </div>
+            <div class="card-stat">SGLang — #1: Claude</div>
+            <p class="label-muted">In one of the leading open-source inference engines, the top contributor is an agent.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · Chapter 02 Divider -->
+    <section class="slide" data-section="02 What Engineering Means" data-title="02 What Engineering Actually Means" data-note="第二章：从高风险生产系统与低风险个人软件两股拉力出发，经由 VibeOS 和 Arch Linux 的亲身经历，剥离掉打字，看清工程的底色。">
+      <div class="slide-inner chapter-grid">
+        <div class="chapter-body">
+          <div class="chapter-index">02</div>
+          <h2 class="chapter-title">What Engineering<br />Actually Means</h2>
+        </div>
+        <div class="chapter-art" aria-hidden="true">
+          <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="90" cy="90" r="64" stroke="var(--border)" stroke-width="1.2" stroke-dasharray="4 6" />
+            <circle cx="90" cy="90" r="42" stroke="var(--border-strong)" stroke-width="1.3" />
+            <polygon points="90,56 124,90 90,124 56,90" stroke="var(--fg)" stroke-width="1.7" fill="var(--accent-soft)" />
+            <circle cx="90" cy="90" r="5" fill="var(--fg)" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 · Does It Need to Be Production-Ready? -->
+    <section class="slide" data-section="02 What Engineering Means" data-title="Does It Need to Be Production-Ready?" data-note="批评 AI 代码不够 Production-Ready 是片面的：一方面 SGLang 已证明 Agent 能做高质量工程；另一方面要反问：你现在写的代码真的需要 Production-Ready 吗？ArtCraft 与 Kairo 的风险边界完全不同。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">Does It Need to Be Production-Ready?</h2>
+          <p class="slide-sub">The answer depends on what you are trying to build.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Failure cost versus iteration speed matrix featuring SGLang, ArtCraft, and Kairo">
+          <svg viewBox="0 0 880 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Axes -->
+            <line x1="88" y1="252" x2="836" y2="252" stroke="var(--fg)" stroke-width="1.4" />
+            <line x1="88" y1="252" x2="88" y2="24" stroke="var(--fg)" stroke-width="1.4" />
+            <path d="M830 247 L838 252 L830 257" stroke="var(--fg)" stroke-width="1.4" fill="none" />
+            <path d="M83 30 L88 22 L93 30" stroke="var(--fg)" stroke-width="1.4" fill="none" />
+
+            <!-- Midlines -->
+            <line x1="88" y1="138" x2="824" y2="138" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 6" />
+            <line x1="468" y1="30" x2="468" y2="252" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 6" />
+
+            <!-- Axis labels -->
+            <text x="826" y="280" fill="var(--muted)" font-size="12.5" text-anchor="end">Iteration Speed &amp; Personal Fit →</text>
+            <text x="32" y="138" fill="var(--muted)" font-size="12.5" text-anchor="middle" transform="rotate(-90 32 138)">Failure Cost →</text>
+
+            <!-- Top-left: Production Infrastructure (Linux / SGLang) -->
+            <rect x="130" y="46" width="38" height="38" rx="9" fill="var(--invert-bg)" />
+            <g transform="translate(137, 53)" stroke="var(--invert-fg)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <polygon points="12 2.5 20 7 20 17 12 21.5 4 17 4 7 12 2.5" />
+              <path d="M13 6.8 8.8 12.4h3.6L11 17.2l4.2-5.6h-3.6L13 6.8Z" fill="var(--invert-fg)" stroke="none" />
+            </g>
+            <text x="182" y="63" fill="var(--fg)" font-size="15" font-weight="600">Linux · SGLang</text>
+            <text x="182" y="82" fill="var(--muted)" font-size="12">High stakes — strict verification &amp; invariants</text>
+
+            <!-- Mid-right: ArtCraft -->
+            <a href="https://getartcraft.com/apps" target="_blank" rel="noopener noreferrer">
+              <rect x="520" y="148" width="38" height="38" rx="9" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4" />
+              <g transform="translate(527, 155)" stroke="var(--accent)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <path d="m12 3 7 11-7 7-7-7 7-11Z" />
+                <line x1="12" y1="3" x2="12" y2="13" />
+                <circle cx="12" cy="13.5" r="1.4" fill="var(--accent)" stroke="none" />
+              </g>
+              <text x="572" y="165" fill="var(--fg)" font-size="15" font-weight="600">ArtCraft ↗</text>
+              <text x="572" y="184" fill="var(--muted)" font-size="12">Messy internals, rapid iteration</text>
+            </a>
+
+            <!-- Bottom-right: Kairo -->
+            <rect x="614" y="204" width="38" height="38" rx="9" stroke="var(--fg)" stroke-width="1.5" fill="var(--bg)" />
+            <g transform="translate(621, 211)" stroke="var(--fg)" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M9.5 8v8M9.5 12l5-4M11.5 10.6 15 16" />
+            </g>
+            <text x="666" y="221" fill="var(--fg)" font-size="15" font-weight="600">Kairo</text>
+            <text x="666" y="240" fill="var(--muted)" font-size="12">Personal fit · fix on the spot</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 · The Cost of Abstraction -->
+    <section class="slide" data-section="02 What Engineering Means" data-title="The Cost of Abstraction" data-note="反观传统软件工程：我们喜欢抽象和统一，但几乎所有抽象都有代价——有些限制了可扩展性，另一些则让软件很难真正契合具体的个人需求。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">The Cost of Abstraction</h2>
+          <p class="slide-sub">We love abstraction and unity — yet every abstraction charges a price.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Rigid unified abstraction blocking extensibility and resisting personal fit">
+          <svg viewBox="0 0 880 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left: Rigid unified abstraction -->
+            <rect x="44" y="42" width="276" height="196" rx="14" stroke="var(--fg)" stroke-width="1.8" fill="var(--bg)" />
+            <rect x="64" y="62" width="236" height="156" rx="10" stroke="var(--border-strong)" stroke-width="1.3" fill="var(--surface-subtle)" />
+            <rect x="84" y="82" width="196" height="116" rx="8" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="4 4" fill="var(--bg)" />
+            <text x="182" y="135" fill="var(--fg)" font-size="15.5" font-weight="700" text-anchor="middle">Unified</text>
+            <text x="182" y="158" fill="var(--fg)" font-size="15.5" font-weight="700" text-anchor="middle">Abstraction</text>
+
+            <!-- Tension paths -->
+            <path d="M320 112 H446" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="5 5" />
+            <path d="M320 168 H446" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="5 5" />
+
+            <!-- Barrier ticks -->
+            <line x1="384" y1="98" x2="384" y2="126" stroke="var(--accent)" stroke-width="2.2" />
+            <line x1="384" y1="154" x2="384" y2="182" stroke="var(--accent)" stroke-width="2.2" />
+
+            <!-- Right top: Blocks extensibility -->
+            <rect x="454" y="54" width="382" height="78" rx="12" stroke="var(--border-strong)" stroke-width="1.4" fill="var(--bg)" />
+            <text x="482" y="88" fill="var(--fg)" font-size="15.5" font-weight="600">Blocks Extensibility</text>
+            <text x="482" y="112" fill="var(--muted)" font-size="12.5">Hard to reach past fixed, one-size-fits-all interfaces</text>
+
+            <!-- Right bottom: Resists personal fit -->
+            <rect x="454" y="148" width="382" height="78" rx="12" stroke="var(--fg)" stroke-width="1.6" fill="var(--surface-subtle)" />
+            <text x="482" y="182" fill="var(--fg)" font-size="15.5" font-weight="600">Resists Personal Fit</text>
+            <text x="482" y="206" fill="var(--muted)" font-size="12.5">Designed for everyone in general, rarely quite for you</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 · VibeOS -->
+    <section class="slide slide-vibeos" data-section="02 What Engineering Means" data-title="VibeOS" data-note="引出 VibeOS：把操作系统里的软件拿去 Vibe，第一眼像个玩笑；但在某种形式下，它其实已经发生了。">
+      <div class="vibeos-backdrop" aria-hidden="true">
+        <img
+          src="/talks/engineering-in-the-era-of-agents/assets/vibeos.jpg"
+          onerror="this.onerror=null;this.src='assets/vibeos.jpg'"
+          alt=""
+        />
+        <div class="vibeos-scrim"></div>
+      </div>
+
+      <div class="vibeos-stage">
+        <a
+          class="vibeos-link"
+          href="https://www.youtube.com/watch?v=7NfyZhV1dKM"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="play-circle" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z"></path>
+            </svg>
+          </span>
+          <h2 class="hero-title" style="font-size: clamp(2.8rem, 6vw, 5.2rem);">VibeOS</h2>
+          <p class="slide-sub" style="color: var(--fg-soft);">A joke, until it isn't.</p>
+          <span class="label-muted mono">youtube.com/watch?v=7NfyZhV1dKM ↗</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 10 · Linux Is Agent-Native -->
+    <section class="slide" data-section="02 What Engineering Means" data-title="Linux Is Agent-Native" data-note="去年从 Windows 换到 Arch Linux：原本重度用 WSL2、想要深度定制，最关键是 Linux 天生 Agent-Native——纯文本配置、CLI、透明文件系统。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">Linux Is Agent-Native</h2>
+          <p class="slide-sub">Why I left Windows for Arch Linux.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Windows sealed box transforming into transparent agent-native Arch Linux">
+          <svg viewBox="0 0 880 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left: Windows opaque box -->
+            <rect x="44" y="54" width="240" height="172" rx="14" stroke="var(--border-strong)" stroke-width="1.4" fill="var(--surface-subtle)" />
+            <rect x="98" y="92" width="132" height="74" rx="10" stroke="var(--border-strong)" stroke-width="1.3" fill="var(--bg)" />
+            <!-- Windows 4-pane icon -->
+            <g transform="translate(152, 102)" fill="var(--muted)">
+              <rect x="2" y="2" width="8.5" height="8.5" rx="1.2" />
+              <rect x="13.5" y="2" width="8.5" height="8.5" rx="1.2" />
+              <rect x="2" y="13.5" width="8.5" height="8.5" rx="1.2" />
+              <rect x="13.5" y="13.5" width="8.5" height="8.5" rx="1.2" />
+            </g>
+            <text x="164" y="151" fill="var(--muted)" font-size="13.5" font-weight="600" text-anchor="middle">Windows</text>
+            <text x="164" y="200" fill="var(--muted)" font-size="12" text-anchor="middle">Already on WSL2</text>
+
+            <!-- Arrow -->
+            <line x1="308" y1="140" x2="394" y2="140" stroke="var(--fg)" stroke-width="1.8" />
+            <path d="M385 133 L396 140 L385 147" stroke="var(--fg)" stroke-width="1.8" fill="none" />
+
+            <!-- Right: Arch Linux transparent graph -->
+            <rect x="418" y="24" width="420" height="232" rx="14" stroke="var(--fg)" stroke-width="1.8" fill="var(--bg)" />
+            <!-- Arch Linux icon -->
+            <g transform="translate(446, 42)" fill="var(--accent)">
+              <path d="M12 1.8c-.9 2.2-1.5 3.7-2.6 5.8.7.7 1.5 1.5 2.8 2.4-1.4-.6-2.4-1.1-3.1-1.7-1.4 2.9-3.6 7-7.1 13.7 3.1-1.8 5.5-2.9 7.7-3.3-.1-.4-.2-.9-.2-1.4v-.1c.1-2.1 1.2-3.7 2.5-3.6 1.3.1 2.2 1.8 2.1 3.9 0 .4-.1.8-.2 1.2 2.2.4 4.6 1.5 7.7 3.3-.6-1.1-1.2-2.2-1.7-3.2-.8-.6-1.7-1.4-3.4-2.3 1.2.3 2 .7 2.7 1.1C14.1 7.6 13.7 6.3 12 1.8Z" />
+            </g>
+            <text x="478" y="60" fill="var(--fg)" font-size="16" font-weight="700">Arch Linux</text>
+            <text x="808" y="60" fill="var(--accent)" font-size="12.5" font-weight="600" text-anchor="end">Transparent Stack</text>
+
+            <rect x="448" y="88" width="166" height="58" rx="8" stroke="var(--border-strong)" stroke-width="1.3" fill="var(--surface-subtle)" />
+            <text x="531" y="122" fill="var(--fg)" font-size="13" font-weight="500" text-anchor="middle">Plain-Text Configs</text>
+
+            <rect x="642" y="88" width="166" height="58" rx="8" stroke="var(--border-strong)" stroke-width="1.3" fill="var(--surface-subtle)" />
+            <text x="725" y="122" fill="var(--fg)" font-size="13" font-weight="500" text-anchor="middle">CLI &amp; Filesystem</text>
+
+            <rect x="448" y="168" width="360" height="60" rx="8" fill="var(--invert-bg)" />
+            <text x="628" y="203" fill="var(--invert-fg)" font-size="14.5" font-weight="600" text-anchor="middle">Agent-Native</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 · Local Clones Over Packed Binaries -->
+    <section class="slide" data-section="02 What Engineering Means" data-title="Local Clones Over Packed Binaries" data-note="一路 Fork：KDE → Niri → DMS。少数提 PR 回上游，绝大多数留给自己（如 DMS Clipboard 图片文字 OCR）。把这个思路走向极致，就是 VibeOS 里 Vibe Anything 的体验。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">Local Clones Over Packed Binaries</h2>
+          <p class="slide-sub">Open source grants permission. Agents drop the cost near zero.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Forking KDE, Niri, and DMS into local clones with DMS Clipboard OCR">
+          <svg viewBox="0 0 880 290" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Upstream row -->
+            <text x="48" y="44" fill="var(--muted)" font-size="12" font-weight="500">UPSTREAM</text>
+
+            <!-- KDE -->
+            <rect x="166" y="16" width="140" height="48" rx="8" stroke="var(--border-strong)" stroke-width="1.3" fill="var(--surface-subtle)" />
+            <g transform="translate(184, 28)" stroke="var(--fg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <circle cx="12" cy="12" r="8.2" stroke-dasharray="3 2.5" />
+              <path d="M9.5 8v8M9.5 12l4.8-4M11.6 10.7 14.8 16" />
+            </g>
+            <text x="252" y="45" fill="var(--fg)" font-size="14" font-weight="600" text-anchor="middle">KDE</text>
+
+            <path d="M318 40 H364 M358 35 L366 40 L358 45" stroke="var(--border-strong)" stroke-width="1.3" fill="none" />
+
+            <!-- Niri (scrollable tiling strip) -->
+            <rect x="374" y="16" width="140" height="48" rx="8" stroke="var(--border-strong)" stroke-width="1.3" fill="var(--surface-subtle)" />
+            <g transform="translate(392, 28)" stroke="var(--fg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <rect x="2.5" y="5" width="5.5" height="14" rx="1.2" opacity="0.45" />
+              <rect x="9.5" y="4" width="7.5" height="16" rx="1.4" fill="var(--accent-soft)" />
+              <rect x="18.5" y="5" width="3.5" height="14" rx="1" opacity="0.45" />
+            </g>
+            <text x="460" y="45" fill="var(--fg)" font-size="14" font-weight="600" text-anchor="middle">Niri</text>
+
+            <path d="M526 40 H572 M566 35 L574 40 L566 45" stroke="var(--border-strong)" stroke-width="1.3" fill="none" />
+
+            <!-- DMS (desktop shell bar + panels) -->
+            <rect x="582" y="16" width="140" height="48" rx="8" stroke="var(--fg)" stroke-width="1.6" fill="var(--bg)" />
+            <g transform="translate(600, 28)" stroke="var(--fg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <rect x="3" y="4" width="18" height="4" rx="1.5" fill="var(--accent)" stroke="var(--accent)" />
+              <rect x="3" y="11" width="8" height="9" rx="1.5" />
+              <rect x="13" y="11" width="8" height="9" rx="1.5" />
+            </g>
+            <text x="668" y="45" fill="var(--fg)" font-size="14" font-weight="600" text-anchor="middle">DMS</text>
+
+            <!-- Few PRs up -->
+            <path d="M474 124 V68 M469 75 L474 66 L479 75" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="4 4" fill="none" />
+            <text x="488" y="99" fill="var(--muted)" font-size="11.5">Few PRs back</text>
+
+            <!-- Fork lines down -->
+            <path d="M236 64 V126" stroke="var(--fg)" stroke-width="1.4" />
+            <path d="M444 64 V126" stroke="var(--fg)" stroke-width="1.4" />
+            <path d="M652 64 V126" stroke="var(--fg)" stroke-width="1.8" />
+
+            <!-- Local clone band -->
+            <text x="48" y="158" fill="var(--fg)" font-size="12" font-weight="600">LOCAL FORKS</text>
+            <rect x="166" y="128" width="672" height="54" rx="10" stroke="var(--fg)" stroke-width="1.6" fill="var(--bg)" />
+            <text x="196" y="160" fill="var(--fg)" font-size="14" font-weight="600" class="mono"><tspan>~/src/kde</tspan><tspan dx="28">~/src/niri</tspan><tspan dx="28">~/src/dms</tspan></text>
+            <text x="810" y="160" fill="var(--muted)" font-size="12.5" text-anchor="end">Majority kept personal</text>
+
+            <!-- Highlighted example -->
+            <path d="M652 182 V214 M647 208 L652 215 L657 208" stroke="var(--accent)" stroke-width="1.6" fill="none" />
+            <rect x="394" y="218" width="444" height="54" rx="10" fill="var(--invert-bg)" />
+            <g transform="translate(414, 233)" stroke="var(--invert-fg)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+              <line x1="7.5" y1="10" x2="16.5" y2="10" />
+              <line x1="7.5" y1="14" x2="13.5" y2="14" />
+            </g>
+            <text x="632" y="250" fill="var(--invert-fg)" font-size="14.5" font-weight="600" text-anchor="middle">DMS Clipboard  →  Image Text Extraction (OCR)</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12 · What Shifted in the Craft -->
+    <section class="slide" data-section="02 What Engineering Means" data-title="What Shifted in the Craft" data-note="目前看到的四个趋势（变化很快，不必拘泥）：极致个性化、核心与外围分离、压平抽象（可参考性 > 可复用性，如 Rust 文件级扁平模块对大上下文更 Agent-native）、面向接口的设计（人定约束，Agent 搜索解）。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">What Shifted in the Craft</h2>
+          <p class="slide-sub">Current trends — fast-moving, and likely to shift again with the next generation of agents.</p>
+        </div>
+
+        <div class="pattern-grid">
+          <div class="pattern-tile">
+            <svg viewBox="0 0 88 88" fill="none" aria-hidden="true">
+              <circle cx="44" cy="44" r="10" fill="var(--fg)" />
+              <line x1="44" y1="34" x2="44" y2="12" stroke="var(--fg)" stroke-width="1.5" />
+              <line x1="53" y1="49" x2="73" y2="62" stroke="var(--fg)" stroke-width="1.5" />
+              <line x1="35" y1="49" x2="15" y2="62" stroke="var(--fg)" stroke-width="1.5" />
+              <circle cx="44" cy="10" r="5" stroke="var(--accent)" stroke-width="1.5" fill="var(--bg)" />
+              <circle cx="75" cy="64" r="5" stroke="var(--accent)" stroke-width="1.5" fill="var(--bg)" />
+              <circle cx="13" cy="64" r="5" stroke="var(--accent)" stroke-width="1.5" fill="var(--bg)" />
+            </svg>
+            <div>
+              <div class="label-title">Extreme Personalization</div>
+              <div class="label-muted">Everyone owns their own fork, trading universal maintainability for personal fit.</div>
+            </div>
+          </div>
+
+          <div class="pattern-tile">
+            <svg viewBox="0 0 88 88" fill="none" aria-hidden="true">
+              <rect x="26" y="26" width="36" height="36" rx="7" fill="var(--invert-bg)" />
+              <rect x="34" y="6" width="20" height="12" rx="3" stroke="var(--fg)" stroke-width="1.4" />
+              <rect x="34" y="70" width="20" height="12" rx="3" stroke="var(--fg)" stroke-width="1.4" />
+              <rect x="6" y="34" width="12" height="20" rx="3" stroke="var(--fg)" stroke-width="1.4" />
+              <rect x="70" y="34" width="12" height="20" rx="3" stroke="var(--accent)" stroke-width="1.5" />
+            </svg>
+            <div>
+              <div class="label-title">Core &amp; Periphery</div>
+              <div class="label-muted">Stable core invariants bridged to fluid extensions outside.</div>
+            </div>
+          </div>
+
+          <div class="pattern-tile">
+            <svg viewBox="0 0 88 88" fill="none" aria-hidden="true">
+              <rect x="8" y="16" width="22" height="10" rx="2" stroke="var(--border-strong)" stroke-width="1.2" />
+              <rect x="8" y="32" width="22" height="10" rx="2" stroke="var(--border-strong)" stroke-width="1.2" />
+              <rect x="8" y="48" width="22" height="10" rx="2" stroke="var(--border-strong)" stroke-width="1.2" />
+              <rect x="8" y="64" width="22" height="10" rx="2" stroke="var(--border-strong)" stroke-width="1.2" />
+              <path d="M35 44 H45 M41 40 L46 44 L41 48" stroke="var(--fg)" stroke-width="1.4" fill="none" />
+              <!-- Rust-inspired flat file-module gear badge -->
+              <circle cx="65" cy="44" r="16" stroke="var(--fg)" stroke-width="1.6" stroke-dasharray="4 3" fill="var(--accent-soft)" />
+              <text x="65" y="49" fill="var(--fg)" font-size="14" font-weight="700" text-anchor="middle" class="mono">R</text>
+            </svg>
+            <div>
+              <div class="label-title">Flat Abstractions <span class="mono" style="font-size: 0.78em; color: var(--accent); font-weight: 500;">· Rust</span></div>
+              <div class="label-muted">Referencability &gt; Reusability. Large context makes flat file modules agent-native.</div>
+            </div>
+          </div>
+
+          <div class="pattern-tile">
+            <svg viewBox="0 0 88 88" fill="none" aria-hidden="true">
+              <!-- Interface contract boundary + agent solution search -->
+              <rect x="10" y="16" width="24" height="56" rx="5" stroke="var(--fg)" stroke-width="1.6" fill="var(--bg)" />
+              <line x1="16" y1="30" x2="28" y2="30" stroke="var(--fg)" stroke-width="1.5" />
+              <line x1="16" y1="44" x2="28" y2="44" stroke="var(--fg)" stroke-width="1.5" />
+              <line x1="16" y1="58" x2="28" y2="58" stroke="var(--fg)" stroke-width="1.5" />
+              <path d="M34 30 C48 24 54 38 66 44" stroke="var(--border-strong)" stroke-width="1.3" stroke-dasharray="3 3" fill="none" />
+              <path d="M34 58 C48 64 54 50 66 44" stroke="var(--border-strong)" stroke-width="1.3" stroke-dasharray="3 3" fill="none" />
+              <line x1="34" y1="44" x2="62" y2="44" stroke="var(--accent)" stroke-width="1.6" />
+              <circle cx="70" cy="44" r="7" fill="var(--invert-bg)" />
+              <circle cx="70" cy="44" r="2.5" fill="var(--invert-fg)" />
+            </svg>
+            <div>
+              <div class="label-title">Interface-Oriented Design</div>
+              <div class="label-muted">Humans define the constraints; agents search for a solution that satisfies them.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 · Code Is Cheap. Show Me the Idea. -->
+    <section class="slide" data-section="02 What Engineering Means" data-title="Code Is Cheap. Show Me the Idea." data-note="软件工程的核心在于判断力：发现现实中的 Mismatch，提出新的抽象来解决它。Ideas always come before code。Agent 降低了门槛，让所有人都能参与并改变自己的生活。">
+      <div class="slide-inner">
+        <div class="quote-flip">
+          <div class="quote-old">"Talk is cheap. Show me the code."</div>
+          <div class="quote-new">"Code is cheap. Show me the idea."</div>
+        </div>
+
+        <div class="visual-stage" aria-label="Good engineer spots a mismatch and proposes an abstraction; agent turns idea into code">
+          <svg viewBox="0 0 880 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Step 1: Spot Mismatch (Human / Good Engineer) -->
+            <rect x="20" y="26" width="236" height="128" rx="12" stroke="var(--fg)" stroke-width="1.8" fill="var(--bg)" />
+            <text x="44" y="56" fill="var(--accent)" font-size="11.5" font-weight="600" class="mono">GOOD ENGINEER</text>
+            <text x="44" y="88" fill="var(--fg)" font-size="16" font-weight="700">Spot the Mismatch</text>
+            <text x="44" y="114" fill="var(--muted)" font-size="12.5">Propose a new abstraction</text>
+            <text x="44" y="134" fill="var(--muted)" font-size="12.5">that serves real needs</text>
+
+            <!-- Arrow 1 -->
+            <line x1="268" y1="90" x2="322" y2="90" stroke="var(--fg)" stroke-width="1.6" />
+            <path d="M314 84 L324 90 L314 96" stroke="var(--fg)" stroke-width="1.6" fill="none" />
+            <text x="295" y="76" fill="var(--muted)" font-size="11" text-anchor="middle" class="mono">Idea</text>
+
+            <!-- Step 2: Agent converts Idea -> Code -->
+            <rect x="334" y="34" width="220" height="112" rx="12" stroke="var(--border-strong)" stroke-width="1.4" fill="var(--surface-subtle)" />
+            <text x="444" y="66" fill="var(--muted)" font-size="11.5" font-weight="600" text-anchor="middle" class="mono">AGENT</text>
+            <text x="444" y="98" fill="var(--fg)" font-size="15.5" font-weight="600" text-anchor="middle">Idea → Code</text>
+            <text x="444" y="122" fill="var(--muted)" font-size="12" text-anchor="middle">Writing code is no longer scarce</text>
+
+            <!-- Arrow 2 -->
+            <line x1="566" y1="90" x2="620" y2="90" stroke="var(--fg)" stroke-width="1.6" />
+            <path d="M612 84 L622 90 L612 96" stroke="var(--fg)" stroke-width="1.6" fill="none" />
+
+            <!-- Step 3: Lower barrier -> Everyone -->
+            <rect x="632" y="26" width="228" height="128" rx="12" fill="var(--invert-bg)" />
+            <text x="656" y="56" fill="var(--invert-fg)" font-size="11.5" font-weight="600" opacity="0.72" class="mono">LOWER BARRIER</text>
+            <text x="656" y="88" fill="var(--invert-fg)" font-size="16" font-weight="700">Built by Everyone</text>
+            <text x="656" y="114" fill="var(--invert-fg)" font-size="12.5" opacity="0.8">Ideas always come before code.</text>
+            <text x="656" y="134" fill="var(--invert-fg)" font-size="12.5" opacity="0.8">Reshape your own daily life.</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 · Chapter 03 Divider -->
+    <section class="slide" data-section="03 Keeping Up" data-title="03 Keeping Up With the Future" data-note="第三章：接下来，人怎么跟上 Agent？不把习惯绑定在今天的局限上，面向不同阶段的听众给出思考。">
+      <div class="slide-inner chapter-grid">
+        <div class="chapter-body">
+          <div class="chapter-index">03</div>
+          <h2 class="chapter-title">Keeping Up With<br />the Future</h2>
+        </div>
+        <div class="chapter-art" aria-hidden="true">
+          <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="72" cy="90" r="44" stroke="var(--fg)" stroke-width="1.5" />
+            <circle cx="108" cy="90" r="44" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 5" />
+            <circle cx="90" cy="90" r="5" fill="var(--fg)" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15 · Renegotiate the Boundary -->
+    <section class="slide" data-section="03 Keeping Up" data-title="Renegotiate the Boundary" data-note="把工作方式绑定在“AI 今天还做不到什么”上，很快就会失效。跟上 Agent，是随着工具变化持续调整分工边界。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">Renegotiate the Boundary</h2>
+          <p class="slide-sub">Don't build habits on today's model limitations. Expect the line to keep moving.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Shifting division of labor between agent execution and human direction over time">
+          <svg viewBox="0 0 880 275" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="36" y="34" fill="var(--muted)" font-size="12" class="mono">AGENT SCOPE</text>
+            <text x="844" y="34" fill="var(--fg)" font-size="12" font-weight="600" text-anchor="end" class="mono">HUMAN SCOPE</text>
+
+            <!-- Row 1: Past -->
+            <text x="36" y="82" fill="var(--muted)" font-size="12.5" class="mono">PAST</text>
+            <rect x="116" y="58" width="120" height="36" rx="7" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-width="1.2" />
+            <text x="176" y="80" fill="var(--muted)" font-size="12" text-anchor="middle">Autocomplete</text>
+            <rect x="244" y="58" width="600" height="36" rx="7" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.2" />
+            <text x="544" y="80" fill="var(--fg-soft)" font-size="12.5" text-anchor="middle">Code · Debug · Architecture · Judgment</text>
+
+            <!-- Row 2: Recent -->
+            <text x="36" y="144" fill="var(--muted)" font-size="12.5" class="mono">RECENT</text>
+            <rect x="116" y="120" width="340" height="36" rx="7" fill="var(--surface-subtle)" stroke="var(--border-strong)" stroke-width="1.2" />
+            <text x="286" y="142" fill="var(--fg-soft)" font-size="12" text-anchor="middle">Implementation · Tests · Iteration</text>
+            <rect x="464" y="120" width="380" height="36" rx="7" fill="var(--bg)" stroke="var(--fg)" stroke-width="1.4" />
+            <text x="654" y="142" fill="var(--fg)" font-size="12.5" font-weight="500" text-anchor="middle">Specs · Architecture · Judgment</text>
+
+            <!-- Row 3: Next -->
+            <text x="36" y="206" fill="var(--accent)" font-size="12.5" font-weight="600" class="mono">NEXT</text>
+            <rect x="116" y="182" width="490" height="42" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5" />
+            <text x="361" y="207" fill="var(--fg)" font-size="13" font-weight="600" text-anchor="middle">Co-Design · Production PRs · Autonomous Loops</text>
+            <rect x="616" y="182" width="228" height="42" rx="8" fill="var(--invert-bg)" />
+            <text x="730" y="207" fill="var(--invert-fg)" font-size="13" font-weight="600" text-anchor="middle">Taste · Direction · Ownership</text>
+
+            <!-- Moving boundary stepped connectors (cleanly in gutters) -->
+            <path d="M240 96 V107 H460 V118" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 4" fill="none" />
+            <path d="M460 158 V169 H611 V180" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 4" fill="none" />
+            <line x1="611" y1="226" x2="611" y2="236" stroke="var(--accent)" stroke-width="1.5" />
+            <text x="611" y="255" fill="var(--accent)" font-size="12" font-weight="600" text-anchor="middle" class="mono">Keep renegotiating this boundary →</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16 · If You Haven't Started Yet -->
+    <section class="slide" data-section="03 Keeping Up" data-title="If You Haven't Started Yet" data-note="给尚未认真用过 Agent 的听众：先让自己熟悉和它一起工作。手感只能在实际使用中建立；对不熟悉的领域，它是很有耐心的老师。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">If You Haven't Started Yet</h2>
+          <p class="slide-sub">Intuition comes from working in the loop — not from reading about it.</p>
+        </div>
+
+        <div class="trio-cards">
+          <div class="card-glass">
+            <span class="card-kicker">01 · Start Small</span>
+            <div class="label-title">Pick One Real Friction</div>
+            <p class="label-muted">A script, a config, a small personal tool — something you genuinely care about fixing.</p>
+          </div>
+
+          <div class="card-glass">
+            <span class="card-kicker">02 · Stay in the Loop</span>
+            <div class="label-title">Build Rapport Over Rounds</div>
+            <p class="label-muted">Walk through reading files, hitting errors, and iterating until working together feels natural.</p>
+          </div>
+
+          <div class="card-glass is-emphasis">
+            <span class="card-kicker">03 · Let It Teach You</span>
+            <div class="label-title">A Patient Mentor</div>
+            <p class="label-muted">Unfamiliar with a tool or domain? Ask it to explain every step and build your own mental model faster.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17 · If You Already Use Agents -->
+    <section class="slide" data-section="03 Keeping Up" data-title="If You Already Use Agents" data-note="给每天都在用 Agent 的听众：隔一段时间审视你和它的关系。警惕惯性微操和盲目放行；追溯自己习惯的改变（例如什么时候用或停用 /goal、并行拆分子任务、上次拒绝它的输出），不断调整协作边界。">
+      <div class="slide-inner">
+        <div>
+          <h2 class="slide-h2">If You Already Use Agents</h2>
+          <p class="slide-sub">Check in on how you work together — habits drift faster than you notice.</p>
+        </div>
+
+        <div class="visual-stage" aria-label="Spectrum from controlling too tightly to letting go without looking, centered on checking in">
+          <svg viewBox="0 0 880 176" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Spectrum rail -->
+            <line x1="88" y1="68" x2="792" y2="68" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 5" />
+            <line x1="296" y1="68" x2="584" y2="68" stroke="var(--fg)" stroke-width="2" />
+
+            <!-- Drift arrows -->
+            <path d="M276 62 L266 68 L276 74" stroke="var(--muted)" stroke-width="1.3" fill="none" />
+            <path d="M604 62 L614 68 L604 74" stroke="var(--muted)" stroke-width="1.3" fill="none" />
+
+            <!-- Left pole: Too Tight -->
+            <circle cx="152" cy="68" r="8" stroke="var(--border-strong)" stroke-width="1.6" fill="var(--bg)" />
+            <text x="152" y="114" fill="var(--fg-soft)" font-size="15" font-weight="600" text-anchor="middle">Too Tight</text>
+            <text x="152" y="138" fill="var(--muted)" font-size="12.5" text-anchor="middle">Still doing it by hand</text>
+
+            <!-- Center sweet spot: Check In -->
+            <circle cx="440" cy="68" r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4" />
+            <circle cx="440" cy="68" r="7.5" fill="var(--fg)" />
+            <text x="440" y="32" fill="var(--accent)" font-size="11.5" font-weight="600" text-anchor="middle" class="mono">RETHINK THE BOUNDARY</text>
+            <text x="440" y="116" fill="var(--fg)" font-size="16" font-weight="700" text-anchor="middle">Work Together</text>
+            <text x="440" y="140" fill="var(--muted)" font-size="12.5" text-anchor="middle">Keep what you want aligned with what you get</text>
+
+            <!-- Right pole: Too Loose -->
+            <circle cx="728" cy="68" r="8" stroke="var(--border-strong)" stroke-width="1.6" fill="var(--bg)" />
+            <text x="728" y="114" fill="var(--fg-soft)" font-size="15" font-weight="600" text-anchor="middle">Too Loose</text>
+            <text x="728" y="138" fill="var(--muted)" font-size="12.5" text-anchor="middle">Accepting without looking</text>
+          </svg>
+        </div>
+
+        <div class="reflect-grid" aria-label="Three questions to check how your habits have shifted">
+          <div class="reflect-item">
+            <span class="reflect-num">01 · Autonomy</span>
+            <p class="label-muted">What do you now let agents run on their own?</p>
+          </div>
+          <div class="reflect-item">
+            <span class="reflect-num">02 · Scale</span>
+            <p class="label-muted">When did you start running tasks in parallel?</p>
+          </div>
+          <div class="reflect-item">
+            <span class="reflect-num">03 · Pushback</span>
+            <p class="label-muted">When did you last reject an agent's work?</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 18 · Closing -->
+    <section class="slide" data-section="Closing" data-title="Embrace Agents. Work Together. Be Proactive." data-note="尾声：Embrace Agents. Work Together. Be Proactive. 谢谢大家。">
+      <div class="slide-inner closing-grid">
+        <div>
+          <div class="closing-list">
+            <div class="closing-row">
+              <span class="closing-idx">01</span>
+              <span class="closing-line">Embrace Agents.</span>
+            </div>
+            <div class="closing-row">
+              <span class="closing-idx">02</span>
+              <span class="closing-line">Work Together.</span>
+            </div>
+            <div class="closing-row">
+              <span class="closing-idx">03</span>
+              <span class="closing-line">Be Proactive.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="closing-art" aria-hidden="true">
+          <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="110" cy="110" r="96" stroke="var(--border)" stroke-width="1" />
+            <circle cx="110" cy="110" r="66" stroke="var(--border-strong)" stroke-width="1.1" stroke-dasharray="4 7" />
+            <circle cx="110" cy="110" r="36" stroke="var(--fg)" stroke-width="1.3" opacity="0.65" />
+            <circle cx="110" cy="110" r="6" fill="var(--fg)" />
+            <circle cx="176" cy="110" r="4" fill="var(--accent)" />
+          </svg>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="notes-bar" id="notes-bar" aria-label="Speaker notes">
+    <p class="label-muted" id="notes-text"></p>
+    <span class="label-muted mono" id="notes-timer">00:00</span>
+  </aside>
+
+  <footer class="deck-footer">
+    <div class="deck-hints">
+      <span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        /
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        Navigate
+      </span>
+      <span>G Overview</span>
+      <span>T Theme</span>
+      <span>F Fullscreen</span>
+    </div>
+
+    <div class="deck-nav">
+      <button type="button" class="icon-btn" id="btn-prev" aria-label="Previous slide" title="Previous (←)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+      </button>
+      <button type="button" class="counter-btn" id="slide-counter" title="Overview (G)">01 / 18</button>
+      <button type="button" class="icon-btn" id="btn-next" aria-label="Next slide" title="Next (→)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6"></path>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Overview Modal -->
+  <div class="modal-backdrop" id="overview-modal" role="dialog" aria-modal="true" aria-labelledby="overview-title" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="label-title" id="overview-title">Slide Overview</div>
+        <button type="button" class="icon-btn" id="btn-close-overview" aria-label="Close overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="overview-grid" id="overview-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    ;(function () {
+      var slides = Array.from(document.querySelectorAll('.slide'))
+      var total = slides.length
+      var current = 0
+      var evoStage = 0
+
+      var progressFill = document.getElementById('progress-fill')
+      var sectionLabel = document.getElementById('section-label')
+      var counterBtn = document.getElementById('slide-counter')
+      var notesBar = document.getElementById('notes-bar')
+      var notesText = document.getElementById('notes-text')
+      var notesTimer = document.getElementById('notes-timer')
+      var overviewModal = document.getElementById('overview-modal')
+      var overviewGrid = document.getElementById('overview-grid')
+      var evoHost = document.getElementById('evo-svg-host')
+      var evoCaption = document.getElementById('evo-caption')
+      var evoTabs = Array.from(document.querySelectorAll('.evo-tab'))
+
+      var evoCaptions = [
+        'All Keys  →  Writing every line by ourselves',
+        'Tab + Ctrl+C/V  →  Correcting tabbed results & chat snippets',
+        'Plan + Proceed  →  Planning ahead for agents',
+        'Direction + Verify  →  Agents leading in production'
+      ]
+
+      function renderKeyboardSvg(stage) {
+        var enterLabel = stage === 2 ? 'Proceed' : (stage === 3 ? 'Verify' : 'Enter')
+        var spaceLabel = stage === 2 ? 'Plan / Spec' : (stage === 3 ? 'Direction' : 'Space')
+
+        var rows = [
+          [
+            { id: 'esc', w: 38, t: 'Esc' }, { id: '1', w: 36, t: '1' }, { id: '2', w: 36, t: '2' },
+            { id: '3', w: 36, t: '3' }, { id: '4', w: 36, t: '4' }, { id: '5', w: 36, t: '5' },
+            { id: '6', w: 36, t: '6' }, { id: '7', w: 36, t: '7' }, { id: '8', w: 36, t: '8' },
+            { id: '9', w: 36, t: '9' }, { id: '0', w: 36, t: '0' }, { id: 'bs', w: 51, t: '⌫' }
+          ],
+          [
+            { id: 'tab', w: 54, t: 'Tab' }, { id: 'q', w: 36, t: 'Q' }, { id: 'w', w: 36, t: 'W' },
+            { id: 'e', w: 36, t: 'E' }, { id: 'r', w: 36, t: 'R' }, { id: 't', w: 36, t: 'T' },
+            { id: 'y', w: 36, t: 'Y' }, { id: 'u', w: 36, t: 'U' }, { id: 'i', w: 36, t: 'I' },
+            { id: 'o', w: 36, t: 'O' }, { id: 'p', w: 36, t: 'P' }, { id: 'sl', w: 35, t: '\\' }
+          ],
+          [
+            { id: 'caps', w: 64, t: 'Caps' }, { id: 'a', w: 36, t: 'A' }, { id: 's', w: 36, t: 'S' },
+            { id: 'd', w: 36, t: 'D' }, { id: 'f', w: 36, t: 'F' }, { id: 'g', w: 36, t: 'G' },
+            { id: 'h', w: 36, t: 'H' }, { id: 'j', w: 36, t: 'J' }, { id: 'k', w: 36, t: 'K' },
+            { id: 'l', w: 36, t: 'L' }, { id: 'ent', w: 66, t: enterLabel }
+          ],
+          [
+            { id: 'shl', w: 80, t: 'Shift' }, { id: 'z', w: 36, t: 'Z' }, { id: 'x', w: 36, t: 'X' },
+            { id: 'c', w: 36, t: 'C' }, { id: 'v', w: 36, t: 'V' }, { id: 'b', w: 36, t: 'B' },
+            { id: 'n', w: 36, t: 'N' }, { id: 'm', w: 36, t: 'M' }, { id: 'cm', w: 36, t: ',' },
+            { id: 'shr', w: 91, t: 'Shift' }
+          ],
+          [
+            { id: 'ctrl', w: 60, t: 'Ctrl' }, { id: 'alt', w: 52, t: 'Alt' },
+            { id: 'spc', w: 260, t: spaceLabel }, { id: 'altr', w: 52, t: 'Alt' },
+            { id: 'fn', w: 60, t: 'Fn' }
+          ]
+        ]
+
+        var lit = {}
+        var accent = {}
+        if (stage === 1) { lit.tab = true; accent.ctrl = true; accent.c = true; accent.v = true; accent.bs = true }
+        if (stage === 2) { lit.spc = true; lit.ent = true }
+        if (stage === 3) { accent.spc = true; lit.ent = true }
+
+        var svg = '<svg viewBox="0 0 560 210" fill="none" xmlns="http://www.w3.org/2000/svg">'
+        svg += '<rect x="14" y="10" width="532" height="190" rx="16" stroke="var(--border-strong)" stroke-width="1.3" fill="var(--bg)" />'
+
+        var y = 22
+        var gap = 5
+        var h = 30
+        rows.forEach(function (row) {
+          var x = 28
+          row.forEach(function (k) {
+            var isLit = !!lit[k.id]
+            var isAcc = !!accent[k.id]
+            var kCls = stage === 0 ? 'kb-key' : (isLit ? 'kb-key is-lit' : (isAcc ? 'kb-key is-accent' : 'kb-key is-dim'))
+            var lCls = stage === 0 ? 'kb-lbl' : (isLit ? 'kb-lbl is-lit' : (isAcc ? 'kb-lbl is-accent' : 'kb-lbl is-dim'))
+            var cx = x + k.w / 2
+            var cy = y + h / 2
+            svg += '<rect class="' + kCls + '" x="' + x + '" y="' + y + '" width="' + k.w + '" height="' + h + '" rx="6" />'
+            var fsAttr = ((stage === 2 || stage === 3) && k.id === 'ent') ? ' style="font-size:10px;"' : ''
+            svg += '<text class="' + lCls + '"' + fsAttr + ' x="' + cx + '" y="' + cy + '">' + k.t + '</text>'
+            x += k.w + gap
+          })
+          y += h + 5
+        })
+
+        svg += '</svg>'
+        return svg
+      }
+
+      function setEvoStage(idx) {
+        evoStage = Math.max(0, Math.min(3, idx))
+        evoTabs.forEach(function (tab, i) {
+          var active = i === evoStage
+          tab.classList.toggle('is-active', active)
+          tab.setAttribute('aria-selected', String(active))
+        })
+        evoHost.innerHTML = renderKeyboardSvg(evoStage)
+        evoCaption.textContent = evoCaptions[evoStage]
+      }
+
+      function pad2(n) { return n < 10 ? '0' + n : String(n) }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = ''
+        slides.forEach(function (s, idx) {
+          var btn = document.createElement('button')
+          btn.type = 'button'
+          btn.className = 'overview-item' + (idx === current ? ' is-current' : '')
+          btn.innerHTML =
+            '<span class="label-muted">' + pad2(idx + 1) + ' ' + (s.dataset.section || '') + '</span>' +
+            '<span class="label-title" style="font-size: var(--text-sm);">' + (s.dataset.title || '') + '</span>'
+          btn.addEventListener('click', function () {
+            goTo(idx)
+            closeModal(overviewModal)
+          })
+          overviewGrid.appendChild(btn)
+        })
+      }
+
+      function goTo(index, fromHash) {
+        current = Math.max(0, Math.min(total - 1, index))
+        slides.forEach(function (slide, idx) {
+          slide.classList.toggle('is-active', idx === current)
+          slide.classList.toggle('is-prev', idx < current)
+          slide.setAttribute('aria-hidden', String(idx !== current))
+        })
+
+        var active = slides[current]
+        progressFill.style.width = ((current + 1) / total * 100).toFixed(2) + '%'
+        sectionLabel.textContent = active.dataset.section || ''
+        counterBtn.textContent = pad2(current + 1) + ' / ' + pad2(total)
+        notesText.textContent = active.dataset.note || ''
+
+        if (!fromHash) {
+          try { history.replaceState(null, '', '#' + (current + 1)) } catch (e) {}
+        }
+        if (overviewModal.classList.contains('is-open')) buildOverview()
+      }
+
+      function stepForward() {
+        if (slides[current].id === 'slide-keyboard' && evoStage < 3) { setEvoStage(evoStage + 1); return }
+        if (current < total - 1) goTo(current + 1)
+      }
+
+      function stepBackward() {
+        if (slides[current].id === 'slide-keyboard' && evoStage > 0) { setEvoStage(evoStage - 1); return }
+        if (current > 0) goTo(current - 1)
+      }
+
+      function openModal(modal) {
+        if (modal === overviewModal) buildOverview()
+        modal.classList.add('is-open')
+        modal.setAttribute('aria-hidden', 'false')
+      }
+
+      function closeModal(modal) {
+        modal.classList.remove('is-open')
+        modal.setAttribute('aria-hidden', 'true')
+      }
+
+      function anyModalOpen() {
+        return overviewModal.classList.contains('is-open')
+      }
+
+      function applyTheme(isDark, persist) {
+        document.documentElement.classList.toggle('dark', isDark)
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+        if (persist) {
+          try { localStorage.setItem('theme', isDark ? 'dark' : 'light') } catch (e) {}
+        }
+      }
+
+      function toggleTheme() {
+        applyTheme(!document.documentElement.classList.contains('dark'), true)
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {})
+        } else {
+          document.exitFullscreen && document.exitFullscreen().catch(function () {})
+        }
+      }
+
+      var startTime = Date.now()
+      setInterval(function () {
+        var elapsed = Math.floor((Date.now() - startTime) / 1000)
+        notesTimer.textContent = pad2(Math.floor(elapsed / 60)) + ':' + pad2(elapsed % 60)
+      }, 1000)
+
+      evoTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () { setEvoStage(Number(tab.dataset.evo || 0)) })
+      })
+
+      document.getElementById('btn-prev').addEventListener('click', stepBackward)
+      document.getElementById('btn-next').addEventListener('click', stepForward)
+      document.getElementById('btn-theme').addEventListener('click', toggleTheme)
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen)
+      document.getElementById('btn-overview').addEventListener('click', function () { openModal(overviewModal) })
+      counterBtn.addEventListener('click', function () { openModal(overviewModal) })
+      document.getElementById('btn-close-overview').addEventListener('click', function () { closeModal(overviewModal) })
+      document.getElementById('btn-notes').addEventListener('click', function () { notesBar.classList.toggle('is-open') })
+
+      overviewModal.addEventListener('click', function (e) { if (e.target === overviewModal) closeModal(overviewModal) })
+
+      window.addEventListener('keydown', function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return
+        if (e.key === 'Escape') {
+          if (anyModalOpen()) { closeModal(overviewModal) }
+          return
+        }
+        if (anyModalOpen()) return
+
+        switch (e.key) {
+          case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'j': case 'l':
+            e.preventDefault(); stepForward(); break
+          case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'k': case 'h':
+            e.preventDefault(); stepBackward(); break
+          case 'Home': e.preventDefault(); goTo(0); break
+          case 'End': e.preventDefault(); goTo(total - 1); break
+          case 'g': case 'o': e.preventDefault(); openModal(overviewModal); break
+          case 't': e.preventDefault(); toggleTheme(); break
+          case 'f': e.preventDefault(); toggleFullscreen(); break
+          case 's': e.preventDefault(); notesBar.classList.toggle('is-open'); break
+        }
+      })
+
+      var touchX = 0, touchY = 0
+      var stage = document.getElementById('deck-stage')
+      stage.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) return
+        touchX = e.touches[0].clientX
+        touchY = e.touches[0].clientY
+      }, { passive: true })
+
+      stage.addEventListener('touchend', function (e) {
+        if (e.changedTouches.length !== 1 || anyModalOpen()) return
+        var dx = e.changedTouches[0].clientX - touchX
+        var dy = e.changedTouches[0].clientY - touchY
+        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) stepForward(); else stepBackward()
+        }
+      }, { passive: true })
+
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'theme') {
+          var isDark = !e.newValue || e.newValue === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            : e.newValue === 'dark'
+          applyTheme(isDark, false)
+        }
+      })
+
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+        var stored = null
+        try { stored = localStorage.getItem('theme') } catch (err) {}
+        if (!stored || stored === 'system') applyTheme(e.matches, false)
+      })
+
+      window.addEventListener('hashchange', function () {
+        var n = parseInt(location.hash.replace('#', ''), 10)
+        if (!isNaN(n) && n >= 1 && n <= total && n - 1 !== current) goTo(n - 1, true)
+      })
+
+      setEvoStage(0)
+      var initial = parseInt(location.hash.replace('#', ''), 10)
+      goTo(!isNaN(initial) && initial >= 1 && initial <= total ? initial - 1 : 0, true)
+    })()
+  </script>
+</body>
+</html>

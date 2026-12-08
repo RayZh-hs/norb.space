@@ -1,0 +1,1 @@
+When creating talks, unless specified, adhere to existing design patterns of this website: Minimalistic and elegant designs, black & white overall aesthetic, respects page dark/light preference.

@@ -1,0 +1,38 @@
+---
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
+export const prerender = true
+
+export async function getStaticPaths() {
+  const talksRoot = resolve(process.cwd(), 'src', 'content', 'talks')
+  const entries = await readdir(talksRoot, { withFileTypes: true }).catch(() => [])
+
+  const paths = []
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const htmlPath = resolve(talksRoot, entry.name, 'index.html')
+    try {
+      const info = await stat(htmlPath)
+      if (!info.isFile()) continue
+      const html = await readFile(htmlPath, 'utf-8')
+      paths.push({
+        params: { slug: entry.name },
+        props: { html }
+      })
+    } catch {
+      // Skip talk folders without an index.html
+    }
+  }
+
+  return paths
+}
+
+interface Props {
+  html: string
+}
+
+const { html } = Astro.props
+---
+
+<Fragment set:html={html} />
