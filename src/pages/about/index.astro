@@ -9,6 +9,7 @@ import voxLogo from '/src/content/projects/vox/logo.png'
 export const prerender = true
 
 const cvUrl = '/cv/Ruihang_Zhang_CV.pdf'
+const academicUrl = 'https://acm.sjtu.edu.cn/~ray_zh/'
 
 const railSections = [
   { id: 'overview', label: 'Overview' },
@@ -269,6 +270,16 @@ const meta = {
           <span>Download PDF</span>
           <span aria-hidden='true'>↓</span>
         </a>
+        <a
+          href={academicUrl}
+          target='_blank'
+          rel='noopener noreferrer'
+          data-cursor='link'
+          class='about-btn-secondary'
+        >
+          <span>Academic Page</span>
+          <span aria-hidden='true'>↗</span>
+        </a>
       </div>
     </header>
 
@@ -345,6 +356,14 @@ const meta = {
       </div>
 
       <div class='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8'>
+        <AccountCard
+          class='sm:col-span-2'
+          icon={import('/src/assets/logos/academic.svg')}
+          title='Academic Homepage'
+          subtitle='acm.sjtu.edu.cn/~ray_zh'
+          description='My concise academic profile hosted at SJTU ACM Class covering research, technical reports, projects, and teaching.'
+          href={academicUrl}
+        />
         <AccountCard
           icon={import('/src/assets/logos/norb-logo-black-monotone.svg')}
           title='Home Page'
