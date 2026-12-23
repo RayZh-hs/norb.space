@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Ruihang Zhang — Slides</title>
+  <meta name="description" content="Research projects and interests — Ruihang Zhang." />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png" />
+  <link rel="preload" as="image" href="/talks/with-lingming-zhang/assets/slide-01.webp" type="image/webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    ;(function () {
+      function resolveIsDark() {
+        var stored = null
+        try {
+          stored = localStorage.getItem('theme')
+        } catch (e) {}
+        if (!stored || stored === 'system') {
+          return window.matchMedia('(prefers-color-scheme: dark)').matches
+        }
+        return stored === 'dark'
+      }
+      var isDark = resolveIsDark()
+      document.documentElement.classList.toggle('dark', isDark)
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+    })()
+  </script>
+  <style>
+    :root {
+      --bg: #f6f6f6;
+      --surface: #ffffff;
+      --surface-subtle: #ececec;
+      --fg: #0f0f0f;
+      --muted: #666666;
+      --border: #e0e0e0;
+      --border-strong: #bdbdbd;
+      --accent: #597391;
+      --slide-shadow: 0 22px 60px -24px rgba(0, 0, 0, 0.16), 0 4px 16px -6px rgba(0, 0, 0, 0.08);
+      --shadow-overlay: 0 24px 64px -20px rgba(0, 0, 0, 0.18);
+
+      --font-sans: 'Satoshi', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+      --text-sm: clamp(0.82rem, 0.92vw, 0.9rem);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --pad-x: clamp(1rem, 3.2vw, 2.5rem);
+      --header-h: 3.5rem;
+      --footer-h: 3.5rem;
+    }
+
+    html.dark {
+      --bg: #0b0b0b;
+      --surface: #141414;
+      --surface-subtle: #1e1e1e;
+      --fg: #f5f5f5;
+      --muted: #9a9a9a;
+      --border: #242424;
+      --border-strong: #404040;
+      --accent: #9bb8d3;
+      --slide-shadow: 0 28px 80px -24px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --shadow-overlay: 0 28px 72px -18px rgba(0, 0, 0, 0.72);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: transparent; border: none; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 4px; }
+
+    /* Progress Hairline */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--fg);
+      transition: width 260ms var(--ease-out);
+    }
+
+    /* Top Bar */
+    .deck-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      padding: 0 var(--pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .deck-header > * { pointer-events: auto; }
+
+    .deck-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: var(--text-sm);
+      letter-spacing: -0.015em;
+      min-width: 0;
+    }
+
+    .deck-brand-home {
+      font-weight: 600;
+      white-space: nowrap;
+      transition: opacity 160ms var(--ease-out);
+    }
+    .deck-brand-home span { font-weight: 400; opacity: 0.55; }
+    .deck-brand-home:hover { opacity: 0.7; }
+
+    .deck-vbar {
+      width: 1px;
+      height: 0.85rem;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .deck-section {
+      color: var(--muted);
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deck-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 2rem;
+      height: 2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      color: var(--muted);
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+    .icon-btn:hover { color: var(--fg); background: var(--surface-subtle); }
+    .icon-btn:disabled { opacity: 0.3; pointer-events: none; }
+    .icon-btn svg { width: 1rem; height: 1rem; }
+
+    html.dark .icon-sun { display: block; }
+    html.dark .icon-moon { display: none; }
+    html:not(.dark) .icon-sun { display: none; }
+    html:not(.dark) .icon-moon { display: block; }
+
+    /* Main Stage */
+    .deck-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      padding: calc(var(--header-h) + 0.5rem) var(--pad-x) calc(var(--footer-h) + 0.5rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .slide-viewport {
+      position: relative;
+      width: min(100%, calc((100dvh - var(--header-h) - var(--footer-h) - 1rem) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      box-shadow: var(--slide-shadow);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-out), visibility 0s linear 200ms;
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 220ms var(--ease-out), visibility 0s linear 0s;
+    }
+
+    .slide img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #ffffff;
+      -webkit-user-drag: none;
+    }
+
+    /* Clickable hyperlink hotspot preserved from the DeckCraft slide */
+    .slide-hotspot {
+      position: absolute;
+      display: block;
+      border-radius: 6px;
+      transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    }
+    .slide-hotspot:hover {
+      background: rgba(89, 115, 145, 0.08);
+      box-shadow: 0 0 0 1px rgba(89, 115, 145, 0.28);
+    }
+
+    /* Bottom Bar */
+    .deck-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: var(--footer-h);
+      padding: 0 var(--pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .deck-footer > * { pointer-events: auto; }
+
+    .deck-hints {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      font-size: var(--text-sm);
+      color: var(--muted);
+    }
+    .deck-hints > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .deck-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .counter-btn {
+      font-family: var(--font-mono);
+      font-size: var(--text-sm);
+      color: var(--muted);
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+    }
+    .counter-btn:hover { color: var(--fg); background: var(--surface-subtle); }
+
+    /* Overview Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 11, 11, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1rem, 3vw, 2.5rem);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 180ms var(--ease-out), visibility 0s linear 180ms;
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 200ms var(--ease-out), visibility 0s linear 0s;
+    }
+
+    .modal-panel {
+      width: min(68rem, 100%);
+      max-height: 86dvh;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-overlay);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(8px) scale(0.985);
+      transition: transform 220ms var(--ease-out);
+    }
+    .modal-backdrop.is-open .modal-panel { transform: translateY(0) scale(1); }
+
+    .modal-head {
+      padding: 0.9rem 1.3rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .modal-body {
+      padding: 1.25rem;
+      overflow-y: auto;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+      gap: 0.9rem;
+    }
+
+    .overview-item {
+      text-align: left;
+      padding: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      transition: border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+    }
+    .overview-item:hover { border-color: var(--fg); transform: translateY(-1px); }
+    .overview-item.is-current { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+
+    .overview-thumb {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+    .overview-thumb img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .overview-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+      padding: 0 0.2rem 0.1rem;
+      font-size: 0.82rem;
+      min-width: 0;
+    }
+    .overview-num {
+      font-family: var(--font-mono);
+      color: var(--muted);
+      font-size: 0.76rem;
+      flex-shrink: 0;
+    }
+    .overview-name {
+      color: var(--fg);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 760px) {
+      .deck-hints,
+      .deck-section,
+      .deck-vbar {
+        display: none;
+      }
+      .deck-footer {
+        justify-content: center;
+      }
+      .slide-viewport {
+        border-radius: 6px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .progress-fill, .modal-backdrop, .modal-panel, .overview-item {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-pagefind-ignore>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <header class="deck-header">
+    <div class="deck-brand">
+      <a href="/" class="deck-brand-home">Norb<span>'s Space</span></a>
+      <span class="deck-vbar" aria-hidden="true"></span>
+      <span class="deck-section" id="section-label">Introduction</span>
+    </div>
+
+    <div class="deck-actions">
+      <button type="button" class="icon-btn" id="btn-overview" title="Slide overview (G)" aria-label="Open slide overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-theme" title="Toggle theme (T)" aria-label="Toggle light or dark theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-fullscreen" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="deck-stage" id="deck-stage" aria-live="polite">
+    <div class="slide-viewport">
+      <section class="slide is-active" data-section="Introduction" data-title="Hi, I'm Ruihang Zhang">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-01.webp"
+          width="1920"
+          height="1080"
+          fetchpriority="high"
+          decoding="async"
+          alt="Slide 1: Hi, I'm Ruihang Zhang"
+        />
+      </section>
+
+      <section class="slide" data-section="Background" data-title="About Me" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-02.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 2: About Me — Shanghai Jiao Tong University, Intern at GAIR Lab, Looking for Spring-Summer Internship"
+        />
+      </section>
+
+      <section class="slide" data-section="Selected Projects" data-title="Rusty" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-03.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 3: Rusty — Course project compiler written in Kotlin compiling Rx to RISC-V assembly"
+        />
+        <a
+          class="slide-hotspot"
+          href="https://norb.space/blog/writing-a-compiler-for-rust"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Read: Writing a Compiler for Rust"
+          aria-label="Read Rusty compiler blog post"
+          style="left: 5.5%; top: 6.1%; width: 19.3%; height: 11.4%;"
+        ></a>
+      </section>
+
+      <section class="slide" data-section="GAIR Lab" data-title="VLM data refinement" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-04.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 4: VLM data refinement — Pipeline author at GAIR, refining OCR text using VLMs for 3.6 trillion tokens"
+        />
+      </section>
+
+      <section class="slide" data-section="GAIR Lab" data-title="Unified Agent Environment" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-05.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 5: Unified Agent Environment — Maintainer at GAIR, isolated container execution for coding agents"
+        />
+      </section>
+
+      <section class="slide" data-section="GAIR Lab" data-title="Web3DBench" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-06.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 6: Web3DBench — Project lead at GAIR, 200,000 tasks evaluating coding agents on 3D web applications"
+        />
+      </section>
+
+      <section class="slide" data-section="Research Interests" data-title="SFT and RL for 3D coding" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-07.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 7: SFT and RL for 3D coding — Effective learning with visual feedback"
+        />
+      </section>
+
+      <section class="slide" data-section="Research Interests" data-title="AI for software security" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-08.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 8: AI for software security — Benchmarking SOTA agents on closed-source binary analysis"
+        />
+      </section>
+
+      <section class="slide" data-section="Research Interests" data-title="Swarm intelligence" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-09.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 9: Swarm intelligence — Simulating diverse exploration with single agents"
+        />
+      </section>
+
+      <section class="slide" data-section="Closing" data-title="Thank you" aria-hidden="true">
+        <img
+          src="/talks/with-lingming-zhang/assets/slide-10.webp"
+          width="1920"
+          height="1080"
+          loading="lazy"
+          decoding="async"
+          alt="Slide 10: Thank you"
+        />
+      </section>
+    </div>
+  </main>
+
+  <footer class="deck-footer">
+    <div class="deck-hints">
+      <span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+        /
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        Navigate
+      </span>
+      <span>G Overview</span>
+      <span>T Theme</span>
+      <span>F Fullscreen</span>
+    </div>
+
+    <div class="deck-nav">
+      <button type="button" class="icon-btn" id="btn-prev" aria-label="Previous slide" title="Previous (←)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6"></path>
+        </svg>
+      </button>
+      <button type="button" class="counter-btn" id="slide-counter" title="Overview (G)">01 / 10</button>
+      <button type="button" class="icon-btn" id="btn-next" aria-label="Next slide" title="Next (→)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6"></path>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Overview Modal -->
+  <div class="modal-backdrop" id="overview-modal" role="dialog" aria-modal="true" aria-labelledby="overview-title" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="modal-title" id="overview-title">Slide Overview</div>
+        <button type="button" class="icon-btn" id="btn-close-overview" aria-label="Close overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="overview-grid" id="overview-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    ;(function () {
+      var slides = Array.from(document.querySelectorAll('.slide'))
+      var total = slides.length
+      var current = 0
+      var preloaded = {}
+
+      var progressFill = document.getElementById('progress-fill')
+      var sectionLabel = document.getElementById('section-label')
+      var counterBtn = document.getElementById('slide-counter')
+      var btnPrev = document.getElementById('btn-prev')
+      var btnNext = document.getElementById('btn-next')
+      var overviewModal = document.getElementById('overview-modal')
+      var overviewGrid = document.getElementById('overview-grid')
+
+      function pad2(n) { return n < 10 ? '0' + n : String(n) }
+
+      function preloadSlide(idx) {
+        if (idx < 0 || idx >= total || preloaded[idx]) return
+        preloaded[idx] = true
+        var img = slides[idx].querySelector('img')
+        if (!img) return
+        img.loading = 'eager'
+        var pre = new Image()
+        pre.src = img.src
+      }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = ''
+        slides.forEach(function (s, idx) {
+          var img = s.querySelector('img')
+          var btn = document.createElement('button')
+          btn.type = 'button'
+          btn.className = 'overview-item' + (idx === current ? ' is-current' : '')
+
+          var thumb = document.createElement('div')
+          thumb.className = 'overview-thumb'
+          if (img) {
+            var preview = document.createElement('img')
+            preview.src = img.src
+            preview.alt = img.alt
+            preview.loading = 'lazy'
+            preview.decoding = 'async'
+            thumb.appendChild(preview)
+          }
+
+          var meta = document.createElement('div')
+          meta.className = 'overview-meta'
+          var num = document.createElement('span')
+          num.className = 'overview-num'
+          num.textContent = pad2(idx + 1)
+          var name = document.createElement('span')
+          name.className = 'overview-name'
+          name.textContent = s.dataset.title || ''
+          meta.appendChild(num)
+          meta.appendChild(name)
+
+          btn.appendChild(thumb)
+          btn.appendChild(meta)
+          btn.addEventListener('click', function () {
+            goTo(idx)
+            closeOverview()
+          })
+          overviewGrid.appendChild(btn)
+        })
+      }
+
+      function goTo(index, fromHash) {
+        current = Math.max(0, Math.min(total - 1, index))
+        slides.forEach(function (slide, idx) {
+          slide.classList.toggle('is-active', idx === current)
+          slide.setAttribute('aria-hidden', String(idx !== current))
+        })
+
+        var active = slides[current]
+        progressFill.style.width = ((current + 1) / total * 100).toFixed(2) + '%'
+        sectionLabel.textContent = active.dataset.section || ''
+        counterBtn.textContent = pad2(current + 1) + ' / ' + pad2(total)
+        btnPrev.disabled = current === 0
+        btnNext.disabled = current === total - 1
+
+        preloadSlide(current)
+        preloadSlide(current + 1)
+        preloadSlide(current - 1)
+        preloadSlide(current + 2)
+
+        if (!fromHash) {
+          try { history.replaceState(null, '', '#' + (current + 1)) } catch (e) {}
+        }
+        if (overviewModal.classList.contains('is-open')) buildOverview()
+      }
+
+      function openOverview() {
+        buildOverview()
+        overviewModal.classList.add('is-open')
+        overviewModal.setAttribute('aria-hidden', 'false')
+      }
+
+      function closeOverview() {
+        overviewModal.classList.remove('is-open')
+        overviewModal.setAttribute('aria-hidden', 'true')
+      }
+
+      function isOverviewOpen() {
+        return overviewModal.classList.contains('is-open')
+      }
+
+      function applyTheme(isDark, persist) {
+        document.documentElement.classList.toggle('dark', isDark)
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+        if (persist) {
+          try { localStorage.setItem('theme', isDark ? 'dark' : 'light') } catch (e) {}
+        }
+      }
+
+      function toggleTheme() {
+        applyTheme(!document.documentElement.classList.contains('dark'), true)
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {})
+        } else {
+          document.exitFullscreen && document.exitFullscreen().catch(function () {})
+        }
+      }
+
+      btnPrev.addEventListener('click', function () { goTo(current - 1) })
+      btnNext.addEventListener('click', function () { goTo(current + 1) })
+      document.getElementById('btn-theme').addEventListener('click', toggleTheme)
+      document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen)
+      document.getElementById('btn-overview').addEventListener('click', openOverview)
+      counterBtn.addEventListener('click', openOverview)
+      document.getElementById('btn-close-overview').addEventListener('click', closeOverview)
+      overviewModal.addEventListener('click', function (e) { if (e.target === overviewModal) closeOverview() })
+
+      window.addEventListener('keydown', function (e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return
+        if (e.key === 'Escape') {
+          if (isOverviewOpen()) closeOverview()
+          return
+        }
+        if (isOverviewOpen()) return
+
+        if (e.key >= '1' && e.key <= '9') {
+          var idx = parseInt(e.key, 10) - 1
+          if (idx < total) { e.preventDefault(); goTo(idx) }
+          return
+        }
+        if (e.key === '0' && total >= 10) {
+          e.preventDefault(); goTo(9); return
+        }
+
+        switch (e.key) {
+          case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'j': case 'l':
+            e.preventDefault(); goTo(current + 1); break
+          case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'k': case 'h':
+            e.preventDefault(); goTo(current - 1); break
+          case 'Home': e.preventDefault(); goTo(0); break
+          case 'End': e.preventDefault(); goTo(total - 1); break
+          case 'g': case 'o': e.preventDefault(); openOverview(); break
+          case 't': e.preventDefault(); toggleTheme(); break
+          case 'f': e.preventDefault(); toggleFullscreen(); break
+        }
+      })
+
+      var touchX = 0, touchY = 0
+      var stage = document.getElementById('deck-stage')
+      stage.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) return
+        touchX = e.touches[0].clientX
+        touchY = e.touches[0].clientY
+      }, { passive: true })
+
+      stage.addEventListener('touchend', function (e) {
+        if (e.changedTouches.length !== 1 || isOverviewOpen()) return
+        var dx = e.changedTouches[0].clientX - touchX
+        var dy = e.changedTouches[0].clientY - touchY
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) goTo(current + 1); else goTo(current - 1)
+        }
+      }, { passive: true })
+
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'theme') {
+          var isDark = !e.newValue || e.newValue === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+            : e.newValue === 'dark'
+          applyTheme(isDark, false)
+        }
+      })
+
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+        var stored = null
+        try { stored = localStorage.getItem('theme') } catch (err) {}
+        if (!stored || stored === 'system') applyTheme(e.matches, false)
+      })
+
+      window.addEventListener('hashchange', function () {
+        var n = parseInt(location.hash.replace('#', ''), 10)
+        if (!isNaN(n) && n >= 1 && n <= total && n - 1 !== current) goTo(n - 1, true)
+      })
+
+      window.addEventListener('load', function () {
+        for (var i = 0; i < total; i++) preloadSlide(i)
+      })
+
+      var initial = parseInt(location.hash.replace('#', ''), 10)
+      goTo(!isNaN(initial) && initial >= 1 && initial <= total ? initial - 1 : 0, true)
+    })()
+  </script>
+</body>
+</html>
