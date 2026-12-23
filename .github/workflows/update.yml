@@ -143,7 +143,18 @@ jobs:
           chmod 700 "$SSH_DIR"
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$SSH_DIR/deploy_key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
-          chmod 600 "$SSH_DIR/deploy_key" "$SSH_DIR/known_hosts"
+          cat > "$SSH_DIR/config" <<'EOF'
+          Host *
+            IdentityFile /root/.ssh/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile /root/.ssh/known_hosts
+            ConnectTimeout 15
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+          EOF
+          chmod 600 "$SSH_DIR/deploy_key" "$SSH_DIR/known_hosts" "$SSH_DIR/config"
 
           echo "Building OpenSSH 10.6+ client container..."
           docker build -q -t norb-ssh - <<'EOF'
@@ -156,6 +167,7 @@ jobs:
                 'chmod 700 /root/.ssh' \
                 'install -m 600 /ssh/deploy_key /root/.ssh/deploy_key' \
                 'install -m 600 /ssh/known_hosts /root/.ssh/known_hosts' \
+                'install -m 600 /ssh/config /root/.ssh/config' \
                 'exec ssh "$@"' \
                 > /usr/local/bin/run-ssh && \
               chmod +x /usr/local/bin/run-ssh
@@ -170,22 +182,21 @@ jobs:
           LOCK_HASH="$(sha256sum pnpm-lock.yaml | cut -c1-16)"
           RELEASE_ID="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
 
-          SSH_OPTS=(
-            -i /root/.ssh/deploy_key
-            -o BatchMode=yes
-            -o StrictHostKeyChecking=yes
-            -o UserKnownHostsFile=/root/.ssh/known_hosts
-            -o ConnectTimeout=15
-            -o ServerAliveInterval=15
-            -o ServerAliveCountMax=4
-          )
-
           run_ssh() {
-            docker run --rm --network host -v "$SSH_DIR:/ssh:ro" norb-ssh "${SSH_OPTS[@]}" "$@"
+            docker run --rm --network host -v "$SSH_DIR:/ssh:ro" norb-ssh "$@"
           }
 
           run_ssh_stdin() {
-            docker run --rm -i --network host -v "$SSH_DIR:/ssh:ro" norb-ssh "${SSH_OPTS[@]}" "$@"
+            docker run --rm -i --network host -v "$SSH_DIR:/ssh:ro" norb-ssh "$@"
+          }
+
+          format_ssh_host() {
+            local host="$1"
+            if [[ "$host" == *:* ]]; then
+              printf '[%s]' "$host"
+            else
+              printf '%s' "$host"
+            fi
           }
 
           ensure_deps_tarball() {
@@ -203,31 +214,49 @@ jobs:
           deploy_target() {
             local label="$1"
             local host="$2"
-            local port="$3"
+            local port="${3:-22}"
+            local jump="${4:-}"
 
             if [[ -z "$host" ]]; then
               echo "::error::Missing host secret for ${label}"
               return 1
             fi
-            port="${port:-22}"
 
-            echo "=== Deploying ${RELEASE_ID} to ${label} ==="
+            local extra_opts=()
+            if [[ -n "$jump" ]]; then
+              extra_opts+=(-J "$jump")
+              echo "=== Deploying ${RELEASE_ID} to ${label} (via ProxyJump) ==="
+            else
+              echo "=== Deploying ${RELEASE_ID} to ${label} ==="
+            fi
+
             local rc=0
-            run_ssh -p "$port" "norb-deploy@${host}" "has-deps ${LOCK_HASH}" || rc=$?
+            run_ssh "${extra_opts[@]}" -p "$port" "norb-deploy@${host}" "has-deps ${LOCK_HASH}" || rc=$?
             if (( rc == 255 || rc == 125 || rc == 126 || rc == 127 )); then
               echo "::error::SSH/container execution failed for ${label} during has-deps check (exit ${rc})."
               return 1
             elif (( rc != 0 )); then
               ensure_deps_tarball
-              run_ssh_stdin -p "$port" "norb-deploy@${host}" "upload-deps ${LOCK_HASH}" < /tmp/deps.tar.gz
+              run_ssh_stdin "${extra_opts[@]}" -p "$port" "norb-deploy@${host}" "upload-deps ${LOCK_HASH}" < /tmp/deps.tar.gz
             fi
 
-            run_ssh_stdin -p "$port" "norb-deploy@${host}" "deploy ${RELEASE_ID} ${LOCK_HASH}" < /tmp/release.tar.gz
+            run_ssh_stdin "${extra_opts[@]}" -p "$port" "norb-deploy@${host}" "deploy ${RELEASE_ID} ${LOCK_HASH}" < /tmp/release.tar.gz
           }
+
+          SERVER_1_PORT="${SERVER_1_PORT:-22}"
+          SERVER_2_PORT="${SERVER_2_PORT:-22}"
+          SERVER_2_JUMP=""
+          if [[ "$SERVER_2_HOST" == *:* ]]; then
+            if [[ -z "$SERVER_1_HOST" ]]; then
+              echo "::error::SERVER_2_HOST is IPv6 and requires SERVER_1_HOST for ProxyJump"
+              exit 1
+            fi
+            SERVER_2_JUMP="norb-deploy@$(format_ssh_host "$SERVER_1_HOST"):${SERVER_1_PORT}"
+          fi
 
           FAILED=0
           deploy_target "server-1" "$SERVER_1_HOST" "$SERVER_1_PORT" || FAILED=1
-          deploy_target "server-2" "$SERVER_2_HOST" "$SERVER_2_PORT" || FAILED=1
+          deploy_target "server-2" "$SERVER_2_HOST" "$SERVER_2_PORT" "$SERVER_2_JUMP" || FAILED=1
 
           if (( FAILED != 0 )); then
             echo "::error::One or more server deployments failed."
@@ -237,5 +266,5 @@ jobs:
       - name: Cleanup temporary files
         if: always()
         run: |
-          rm -rf "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts" /tmp/release.tar.gz /tmp/deps.tar.gz /tmp/prod-deps /tmp/cdn-assets
+          rm -rf "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts" "$HOME/.ssh/config" /tmp/release.tar.gz /tmp/deps.tar.gz /tmp/prod-deps /tmp/cdn-assets
           docker rmi -f norb-ssh >/dev/null 2>&1 || true
